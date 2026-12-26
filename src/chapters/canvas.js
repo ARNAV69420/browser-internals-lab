@@ -367,6 +367,31 @@ self.onmessage = ({ data: { canvas, width, height } }) => {
       0,
       'CSS dimensions only size the display box. Without multiplying canvas.width/height by devicePixelRatio, a 2× Retina screen upscales a 1× bitmap, blurring text and diagonal lines.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">4.6 Curves, Separable Blurs, Linear Light &amp; Fast Hit-Testing</h2>
+      <ul>
+        <li><strong>How Curves Get Filled (De Casteljau Flattening):</strong> Rasterizers fill polygons, not curved math directly. When you call <code>bezierCurveTo()</code>, Skia/CoreGraphics recursively splits the cubic curve at <code>t = 0.5</code> until each piece deviates from a straight line by less than <strong><code>0.25 px</code></strong>, then scanline-fills the resulting polygon using your winding rule (<code>nonzero</code> / <code>evenodd</code>).</li>
+        <li><strong>Separable Blur Math (<code>O(K²) → O(2K)</code>):</strong> A naive <code>15×15</code> Gaussian blur samples <strong>225 neighbors</strong> per pixel! Because a 2D Gaussian equals the outer product of two 1D Gaussians, running one horizontal 1D pass (<code>15</code> reads) followed by one vertical 1D pass (<code>15</code> reads) produces the <em>mathematically identical image</em> in just <strong>30 reads/pixel (7.5× faster!)</strong>.</li>
+        <li><strong>Why sRGB Blending Looks Muddy (Gamma 2.2 Trap):</strong> Monitor brightness is non-linear (<code>L ≈ sRGB²·²</code>). Averaging pure red <code>(255, 0, 0)</code> and pure green <code>(0, 255, 0)</code> directly in sRGB yields dim olive <code>(127, 127, 0)</code> (only <strong>22%</strong> real luminance!). Convert to <strong>linear light</strong> first (<code>c^2.2</code>), average to <code>0.5</code>, then encode back (<code>0.5^(1/2.2) ≈ 186</code>) → crisp luminous yellow <code>(186, 186, 0)</code>!</li>
+        <li><strong>O(1) Immediate-Mode Hit-Testing (Offscreen Color-Picking):</strong> With 50,000 shapes, checking every bounding box on click is tedious. Maintain a hidden low-res picking canvas where each shape is drawn flat using its unique integer ID encoded as an RGB color (e.g. shape #<code>42,107</code> → <code>rgb(0, 164, 123)</code>). On click, call <code>getImageData(x, y, 1, 1)</code> once and decode the exact shape ID in <strong>O(1)</strong>!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Encoding / decoding unique integer shape IDs for O(1) Canvas hit-testing',
+      `function idToRgb(id) {
+  return \`rgb(\${(id >> 16) & 255}, \${(id >> 8) & 255}, \${id & 255})\`;
+}
+
+// On pointer click — 1 pixel read returns the exact topmost shape under the cursor!
+function pickShape(pickCtx, x, y) {
+  const [r, g, b, a] = pickCtx.getImageData(x, y, 1, 1).data;
+  if (a === 0) return null; // clicked empty background
+  return (r << 16) | (g << 8) | b; // up to 16,777,215 unique shapes!
+}`,
+      'js'
+    )}
   `;
 }
 

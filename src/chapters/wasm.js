@@ -933,6 +933,34 @@ wasm-opt -Oz --strip-debug app.wasm -o app.opt.wasm
       1,
       'This is the #1 WAT gotcha: br $exit jumps past the end of a block (breaking out), whereas br $again jumps back to the top of a loop (next iteration).'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">3.8 Inside the Engine: Guard Pages, Memory Layout, SIMD &amp; WASI</h2>
+      <ul>
+        <li><strong>Zero-Cost Bounds Checking (MMU Guard Pages):</strong> Every WASM memory access must trap if out of bounds—yet checking <code>if (addr + 4 &gt; memSize) trap()</code> before every load would slow hot loops down! On 64-bit OSes, V8/Wasmtime reserve a giant <strong>4–10&nbsp;GiB virtual address range</strong> after linear memory marked <code>PROT_NONE</code> (unmapped). Any valid 32-bit pointer + offset lands safely inside real RAM; any invalid offset faults directly in CPU silicon (<code>SIGSEGV</code>), caught and turned into a JS <code>RuntimeError: memory access out of bounds</code>—<strong>0 extra CPU instructions on the fast path!</strong></li>
+        <li><strong>Typical Rust/C++ Linear Memory Map:</strong> Address <code>0</code> is left unmapped or reserved; next come <strong>Static Data / Read-Only Strings</strong>, then the <strong>Shadow Stack</strong> (growing downward so stack overflow hits address 0 and traps cleanly instead of corrupting the heap!), and finally the <strong>Dynamic Heap</strong> (managed by <code>dlmalloc</code> / <code>talc</code> / <code>wee_alloc</code>) growing upward via <code>memory.grow()</code>.</li>
+        <li><strong>128-Bit SIMD (<code>v128</code>):</strong> One <code>f32x4.mul</code> instruction multiplies <strong>four 32-bit floats simultaneously</strong> using native SSE/AVX/NEON registers—regularly delivering 2–4× extra speedups on image filters, audio FFTs, matrix multiplies, and physics!</li>
+        <li><strong>WASI &amp; The Component Model (WASM Outside Browsers):</strong> With <strong>WASI (WebAssembly System Interface)</strong>, the same sandboxed bytecode runs on edge CDNs (Cloudflare Workers, Fastly Compute), Kubernetes, and safe plugin hosts (Figma/Shopify/Envoy). The <strong>Component Model</strong> adds <strong>WIT</strong> interface files so a Rust component can seamlessly talk to a Python, Go, or JS component with strongly typed records and lists—no manual pointer math!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'WAT SIMD (v128) example — adding 4 floats in a single CPU instruction',
+      `(func $add4 (param $a v128) (param $b v128) (result v128)
+  local.get $a
+  local.get $b
+  f32x4.add   ;; compiles to 1 hardware ADDPS (x86) or FADD V (ARM64) instruction!
+)
+
+;; Or load 4 consecutive f32 pixels from linear memory at once:
+(func $scale_rgba (param $ptr i32) (param $gain f32)
+  (v128.store (local.get $ptr)
+    (f32x4.mul
+      (v128.load (local.get $ptr))
+      (f32x4.splat (local.get $gain))))  ;; duplicate scalar gain into all 4 lanes!
+)`,
+      'wat'
+    )}
   `;
 }
 

@@ -249,6 +249,44 @@ await writer.write(new Uint8Array([1, 42, 99]));`,
       1,
       'TCP enforces strict global ordering across every byte on the connection. QUIC separates streams independently (and also offers unreliable datagrams), eliminating cross-stream head-of-line blocking.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">12.5 Wire-Level Realities: Slow Start, Nagle/Delayed-ACK, Fragmentation &amp; Close Codes</h2>
+      <p>
+        Once a WebSocket or WebTransport stream is open, your app's perceived snappiness is governed by kernel TCP/QUIC timers and binary framing choices far below JavaScript:
+      </p>
+      <ul>
+        <li><strong>Handshake Latency (TCP+TLS vs. QUIC 1-RTT / 0-RTT):</strong> A fresh WebSocket over HTTPS needs TCP's 3-way handshake (1&nbsp;RTT) + TLS 1.3 handshake (1&nbsp;RTT) + HTTP <code>Upgrade</code> (1&nbsp;RTT) = <strong>3&nbsp;RTT</strong> before the first app byte flows. QUIC fuses transport and crypto into <strong>1&nbsp;RTT</strong> (and <strong>0-RTT</strong> on resumed sessions—though never send non-idempotent state mutations in 0-RTT, because attackers can <em>replay</em> captured early-data packets!).</li>
+        <li><strong>TCP Slow Start &amp; Congestion Window (<code>cwnd</code>):</strong> New TCP connections begin conservatively at an initial window of ~<strong>10 packets (IW10 ≈ 14&nbsp;KB)</strong> and double each RTT until hitting bandwidth limits or loss—meaning a single lost packet halves <code>cwnd</code> and stalls real-time bursts behind head-of-line retransmission.</li>
+        <li><strong>Nagle's Algorithm + Delayed ACK (The 40&nbsp;ms Stall Trap):</strong> Sending lots of tiny 20-byte game/cursor frames over TCP can hit a brutal interaction: <strong>Nagle's algorithm</strong> buffers small writes waiting for an ACK, while the receiver's <strong>Delayed ACK</strong> timer waits up to <strong>40&nbsp;ms</strong> for return data before sending the ACK. Always set <strong><code>TCP_NODELAY</code></strong> on real-time WebSocket servers!</li>
+        <li><strong>RFC 6455 Message Fragmentation:</strong> Large messages can be split across frames so urgent control frames (like Ping) can cut in line between chunks: Frame 1 carries <code>FIN=0, opcode=0x2</code> (binary); middle chunks carry <code>FIN=0, opcode=0x0</code> (continuation); the final chunk carries <code>FIN=1, opcode=0x0</code>.</li>
+        <li><strong>Key Close Codes, Draining &amp; Binary Framing:</strong> Always inspect <code>event.code</code> on disconnect: <code>1000</code> (normal close), <code>1001</code> (going away/tab reload/deploys—reconnect with jittered exponential backoff to avoid thundering herds!), <code>1006</code> (abnormal drop—no close frame, typical network loss), <code>1008</code> (policy/auth violation), <code>1011</code> (server error). And for high-frequency state updates, replacing JSON strings (<code>{"x":123.45,"y":67.89}</code> ≈ 24&nbsp;bytes + UTF-8/parse overhead) with fixed binary layouts (<strong>DataView / Protobuf / FlatBuffers</strong>) shrinks payloads 3–5× with zero GC churn.</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Zero-allocation 13-byte binary player-state packet using DataView',
+      `// Layout: [u8 type=1][u32 playerId][f32 x][f32 y] = 13 bytes total (little-endian)
+function encodePos(buf, type, playerId, x, y) {
+  const view = new DataView(buf);
+  view.setUint8(0, type);
+  view.setUint32(1, playerId, true);
+  view.setFloat32(5, x, true);
+  view.setFloat32(9, y, true);
+  return buf; // pass directly to ws.send(buf) or datagram writer!
+}
+
+function decodePos(buf) {
+  const view = new DataView(buf);
+  return {
+    type: view.getUint8(0),
+    playerId: view.getUint32(1, true),
+    x: view.getFloat32(5, true),
+    y: view.getFloat32(9, true),
+  };
+}`,
+      'js'
+    )}
   `;
 }
 

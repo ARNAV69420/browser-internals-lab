@@ -508,6 +508,16 @@ canvas.addEventListener('webglcontextrestored', () => {
       1,
       'After multiplying by the projection matrix, the GPU performs the perspective divide (gl_Position.xyz / gl_Position.w). Because w scales with camera distance, dividing by w shrinks distant geometry proportionally.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">5.6 GPU Execution Silicon: 2×2 Quads, Overdraw, TBDR &amp; PBR</h2>
+      <ul>
+        <li><strong>2×2 Fragment Quads &amp; Hardware Derivatives:</strong> GPUs never execute a lone pixel. Even on a 1-pixel sliver, they launch a <strong>2×2 quad (4 fragments)</strong> so adjacent threads can subtract neighboring UVs in 1 cycle (<code>dFdx</code> / <code>dFdy</code>) to pick the right mipmap level! Tiny sub-pixel triangles therefore waste up to 75% of GPU lanes (<em>quad overdraw</em>).</li>
+        <li><strong>Early-Z &amp; Front-to-Back Sorting:</strong> If a distant wall is hidden behind a close pillar, running its expensive lighting shader is pure waste. Render opaque meshes <strong>front-to-back</strong> so the GPU's <strong>Early-Z test</strong> rejects occluded fragments <em>before</em> the fragment shader executes. (Caveat: writing <code>discard;</code> or <code>gl_FragDepth</code> disables Early-Z!)</li>
+        <li><strong>Mobile TBDR vs. Desktop IMR GPUs:</strong> Desktop GPUs stream triangles directly to VRAM (Immediate Mode). Apple Silicon and mobile GPUs (<strong>Tile-Based Deferred Rendering</strong>) bin geometry into tiny on-chip tiles first, perform hidden-surface removal in SRAM, and only write the final winning pixel to power-hungry DRAM—saving massive battery life.</li>
+        <li><strong>Physically Based Rendering (PBR) Essentials:</strong> Modern shaders replace ad-hoc Phong shininess with energy-conserving terms: <strong>Albedo</strong> (base color without baked shadows), <strong>Metallic</strong> (0 = dielectric plastic/wood with white specular, 1 = metal tinting specular), <strong>Roughness</strong> (microfacet scattering width), and <strong>Schlick Fresnel</strong>: <code>F = F₀ + (1 − F₀)(1 − cos θ)⁵</code> (why glancing reflections turn mirror-bright even on asphalt!).</li>
+      </ul>
+    </div>
   `;
 }
 

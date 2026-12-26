@@ -210,6 +210,40 @@ function merge(target, incoming) {
       1,
       'Idempotency means merge(A, A) === A. Because networks frequently deliver duplicate packets during retries, idempotency prevents counters or edits from double-applying.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">11.4 Under the Hood of Yjs &amp; Automerge: RGA, RLE, State Vectors &amp; Undo</h2>
+      <p>
+        Simple counters are easy to merge; merging two people editing the same 50,000-word document offline without garbling sentences ("<strong>he</strong>llo" + "<strong>wo</strong>rld" interleaving into "hweolrllod") requires clever sequence algorithms and aggressive memory engineering:
+      </p>
+      <ul>
+        <li><strong>YATA / RGA Concurrent Insert Tie-Breaking:</strong> Every inserted item stores its <strong>originLeft</strong> (the ID of the char directly to its left when typed) and, in Yjs's YATA, <strong>originRight</strong> too. When Alice and Bob concurrently insert at the exact same gap, peers walk rightward skipping items with newer/different origins and deterministically break remaining ties by <strong>clientID</strong>. Result: typed words stay grouped intact instead of interleaving letter-by-letter!</li>
+        <li><strong>Run-Length Encoding (RLE) Saves 100× Memory:</strong> Storing a full JS object (<code>{ client, clock, origin, char, deleted }</code>) per keystroke would burn ~100&nbsp;bytes per character (10&nbsp;MB for a 100&nbsp;KB essay!). Yjs and Automerge coalesce consecutive characters typed by the same peer into a single <strong>run struct</strong> (<code>clock: 40..51, text: "Hello world"</code>), cutting memory and wire overhead by orders of magnitude—only splitting a run if someone later edits in the middle.</li>
+        <li><strong>State-Vector Delta Negotiation (2-Message Sync):</strong> Instead of sending the whole document on reconnect, Peer A sends its tiny <strong>state vector</strong>—just the highest clock seen per peer: <code>{ A: 42, B: 19 }</code>. Peer B immediately slices out only structs with clocks greater than A's vector and replies with a single compact binary delta. Merkle trees and Bloom filters extend this same idea to millions of records.</li>
+        <li><strong>Local-Only Undo/Redo &amp; Hard Real-World Limits:</strong> Naive global Undo would erase a teammate's edit! A CRDT <code>UndoManager</code> tracks a stack of <em>only your clientID's</em> inverse operations (re-inserting a deleted item or tombstoning an inserted one) so Ctrl+Z never rewinds someone else. Meanwhile, keep in mind CRDTs solve <em>convergence</em>—not authorization (who is allowed to edit), cross-field invariants (e.g., bank balance &ge; 0), or schema migrations across old offline clients!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Minimal State-Vector delta negotiation (exact pattern used by Yjs Sync Step 1/2)',
+      `// Each item has id = { client, clock }. State vector stores next expected clock per peer.
+function encodeStateVector(items) {
+  const sv = {};
+  for (const item of items) {
+    sv[item.client] = Math.max(sv[item.client] || 0, item.clock + item.len);
+  }
+  return sv; // e.g. { A: 42, B: 19 } — just a few bytes!
+}
+
+// Compute ONLY the missing runs Peer A hasn't seen yet:
+function diffSince(localItems, remoteSV) {
+  return localItems.filter((item) => {
+    const knownUpTo = remoteSV[item.client] || 0;
+    return item.clock + item.len > knownUpTo;
+  });
+}`,
+      'js'
+    )}
   `;
 }
 

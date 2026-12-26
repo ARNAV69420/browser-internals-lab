@@ -309,6 +309,15 @@ pub struct GpuQuad {
       1,
       'Instanced rendering sends a single flat array of quad metadata to the GPU. One SDF fragment shader evaluates rounded edges, borders, and shadows mathematically for every pixel in parallel.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">7.5 Text Shaping, Ropes for 1M-Line Files &amp; Async UI Architecture</h2>
+      <ul>
+        <li><strong>Why Drawing Text Is Secretly the Hardest Problem:</strong> You can't loop over UTF-8 bytes and advance <code>x += 8</code>! Real text needs <strong>Shaping</strong> (HarfBuzz / CoreText / DirectWrite) to combine <code>f</code>+<code>i</code> or <code>=</code>+<code>&gt;</code> into ligatures, apply negative kerning on <code>AV</code>, stack combining diacritics, split <strong>bidirectional (BiDi)</strong> runs mixing English LTR + Arabic/Hebrew RTL, and fall back to color emoji fonts (drawn from a separate RGBA emoji atlas!).</li>
+        <li><strong>How Zed Opens a 1,000,000-Line File Instantly (Ropes + Virtualization):</strong> Flat strings take O(n) to insert near line 1. Editors store buffers in a <strong>Rope</strong> (a B-tree of small string chunks augmented with line counts, byte lengths, and UTF-16 lengths at every internal node!). Finding line <code>500,000</code>, inserting text, or computing scroll height takes <strong>O(log n)</strong>—and the paint pass only constructs Elements for the ~45 visible rows on screen!</li>
+        <li><strong>Lock-Free Async on the UI Thread:</strong> Rather than scattering <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> everywhere, GPUI ties <code>Entity&lt;T&gt;</code> ownership strictly to the single foreground UI thread. Heavy file I/O, tree-sitter parsing, or LSP requests run on a Tokio/Smol background executor via <code>cx.background_executor().spawn(...)</code>, returning results cleanly back to the entity handle via <code>cx.spawn()</code> without data races!</li>
+      </ul>
+    </div>
   `;
 }
 

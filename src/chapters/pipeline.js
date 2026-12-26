@@ -403,6 +403,33 @@ cards.forEach((el, i) => {
       1,
       'Paint records lightweight vector instructions (like drawRect and drawTextRun) into a Display List. Separate Raster threads turn visible 256×256/512×512 tile slices into actual GPU bitmap textures later.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">1.6 Frame Pacing, GC Pauses, Web Animations &amp; Real-User Profiling</h2>
+      <p>
+        Even if every single frame finishes in <code>7&nbsp;ms</code>, modern displays still care about <strong>latency and variance</strong>:
+      </p>
+      <ul>
+        <li><strong>Input-to-Photon Latency &amp; Triple Buffering:</strong> Pipelining lets the Main Thread prepare Frame <em>N</em> while the Compositor draws Frame <em>N−1</em>—boosting throughput, but adding 1–2 frames of visual lag (<code>16–33&nbsp;ms</code> at 60&nbsp;Hz, vs. only <code>8–16&nbsp;ms</code> at 120&nbsp;Hz!). That's why low-latency drawing apps use <code>desynchronized: true</code> on Canvas contexts (front-buffer rendering on supported OSes) to bypass the compositor queue.</li>
+        <li><strong>Garbage Collection (GC) Inside 120&nbsp;Hz Loops:</strong> Allocating fresh objects/arrays every <code>rAF</code> (e.g. <code>const pos = { x, y }</code> × 1,000 particles) fills V8's Young Generation (Nursery). Minor GC (<em>Scavenge</em>) costs ~0.5–2&nbsp;ms—fine at 60&nbsp;Hz, devastating at <strong>120&nbsp;Hz (8.33&nbsp;ms total!)</strong>. Pre-allocate typed arrays (<code>Float32Array</code>) outside the loop so frame allocations drop to <strong>zero bytes</strong>.</li>
+        <li><strong>CSS &amp; Web Animations API vs. <code>rAF</code>:</strong> A JavaScript <code>rAF</code> loop stops the moment the main thread runs a heavy task. Calling <code>el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(200px)' }], { duration: 400 })</code> delegates interpolation directly to the <strong>Compositor Thread</strong>—staying 120&nbsp;fps even while JS is blocked!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Detecting real-user frame jank in production with Long Animation Frames (LoAF)',
+      `// Supported in Chromium — tells you WHICH exact script/function missed a frame!
+const observer = new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) {
+    console.warn(\`Slow frame: \${entry.duration.toFixed(1)} ms (blocking: \${entry.blockingDuration.toFixed(1)} ms)\`);
+    for (const script of entry.scripts) {
+      console.log('  culprit:', script.sourceURL, script.sourceFunctionName, script.duration.toFixed(1) + 'ms');
+    }
+  }
+});
+observer.observe({ type: 'long-animation-frame', buffered: true });`,
+      'js'
+    )}
   `;
 }
 

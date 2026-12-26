@@ -243,6 +243,45 @@ registerProcessor('soft-clip', SoftClipProcessor);`,
       1,
       'Nyquist is fₛ / 2 = 6 kHz. Frequencies above 6 kHz fold back as |fₛ − f| = |12 − 9| = 3 kHz.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">9.5 Sample-Accurate DSP: PolyBLEP, Convolution Reverb &amp; Loudness (LUFS)</h2>
+      <p>
+        Building a browser synthesizer or DAW means fighting discrete-time artifacts that don't exist in analog circuits. Four fundamentals separate toy Web Audio demos from studio-grade engines:
+      </p>
+      <ul>
+        <li><strong>Why Naive Sawtooth &amp; Square Waves Alias:</strong> A mathematically sharp vertical jump contains <em>infinite</em> harmonics. In a 48&nbsp;kHz digital buffer, every harmonic above <strong>24&nbsp;kHz</strong> folds back across Nyquist as harsh, metallic, inharmonic grit. The standard real-time fix is <strong>PolyBLEP (Polynomial Band-Limited Step)</strong>: smooth only the 1–2 samples immediately flanking each phase wrap with a tiny quadratic correction polynomial. Virtually zero CPU cost, dramatic aliasing reduction!</li>
+        <li><strong>FIR vs. IIR &amp; FFT Convolution Reverb:</strong> Biquads are <strong>IIR</strong> (infinite impulse response—cheap feedback filters that can resonate or go unstable near Nyquist). Realistic room reverb uses an <strong>FIR</strong> impulse response recorded inside a cathedral (often 2&nbsp;seconds = 96,000 taps!). Naive time-domain convolution takes 96,000 multiplies <em>per sample</em> (4.6 billion/sec!). Instead, <code>ConvolverNode</code> uses <strong>partitioned FFT overlap-add convolution</strong>, multiplying spectra in <code>O(N log N)</code>.</li>
+        <li><strong>Sample-Accurate <code>AudioParam</code> Automation:</strong> Assigning <code>gain.value = 0</code> causes an audible click because it jumps mid-wave. The engine's timeline methods—<code>setValueAtTime()</code>, <code>linearRampToValueAtTime()</code>, and <code>setTargetAtTime(target, t, tau)</code>—interpolate per sample inside the real-time thread, giving analog-style exponential envelopes with zero zipper noise.</li>
+        <li><strong>Peak vs. RMS vs. LUFS Loudness:</strong> Digital full-scale peak (<code>0 dBFS</code>) only catches clipping, not how loud audio <em>feels</em> (human ears are far more sensitive at 2–5&nbsp;kHz than at 60&nbsp;Hz). Broadcast and streaming platforms normalize to <strong>LUFS (ITU-R BS.1770)</strong>: apply a K-weighting filter mimicking ear sensitivity, compute gated mean-square energy over 400&nbsp;ms blocks, and target roughly <code>−14 LUFS</code>.</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Anti-aliased sawtooth oscillator using phase accumulation + PolyBLEP',
+      `function polyBlep(t, dt) {
+  if (t < dt) {
+    t /= dt;
+    return t + t - t * t - 1;          // right after wrap (0 → dt)
+  }
+  if (t > 1 - dt) {
+    t = (t - 1) / dt;
+    return t * t + t + t + 1;          // right before wrap (1 - dt → 1)
+  }
+  return 0;
+}
+
+let phase = 0; // persistent [0, 1) accumulator (never sin(2π·f·t)!)
+function nextSawSample(freqHz, sampleRate) {
+  const dt = freqHz / sampleRate;      // normalized phase increment
+  let sample = 2 * phase - 1;          // naive ramp [-1, +1]
+  sample -= polyBlep(phase, dt);       // suppress wrap discontinuity
+  phase += dt;
+  if (phase >= 1) phase -= 1;
+  return sample;
+}`,
+      'js'
+    )}
   `;
 }
 

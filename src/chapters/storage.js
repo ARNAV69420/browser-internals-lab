@@ -296,6 +296,37 @@ if (!isPersistent) {
       1,
       'IndexedDB keeps a transaction alive only while IDB requests are queued. Yielding across an async fetch() lets the transaction auto-commit, making later writes fail.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">10.5 Engine Internals: LevelDB/SQLite, Partitioning, BFCache &amp; OPFS VFS</h2>
+      <p>
+        Under the JavaScript APIs, browsers are running battle-tested embedded databases—and enforcing strict privacy and lifecycle rules that explain many subtle production bugs:
+      </p>
+      <ul>
+        <li><strong>Backing Engines (LSM-Tree vs. B-Tree):</strong> Chromium backs <code>IndexedDB</code> with <strong>LevelDB</strong> (an append-heavy LSM-tree optimized for fast writes, periodically compacted into SSTables) while storing oversized Blobs as separate files. Firefox and Safari back <code>IndexedDB</code> with <strong>SQLite</strong> (a page-oriented B-tree using WAL journaling). That's why large range scans, transaction overhead, and multi-megabyte structured-clone latencies differ noticeably across engines!</li>
+        <li><strong>Third-Party Storage Partitioning &amp; Safari ITP:</strong> Modern browsers key storage by <code>(top-level-site, frame-origin)</code> so an embedded widget on <code>site-a.com</code> cannot read the same <code>localStorage</code> or <code>IndexedDB</code> it wrote on <code>site-b.com</code>. On top of that, Safari's <strong>ITP</strong> can evict script-writable storage after <strong>7 days without user interaction</strong> on the origin—unless the app is installed to the Home Screen or re-hydrates from a server/sync layer.</li>
+        <li><strong>BFCache Killers (Back/Forward Cache):</strong> Browsers freeze entire pages in memory for instant Back/Forward navigation. Holding an open <code>IndexedDB</code> transaction, active <code>WebSocket</code>, or <code>navigator.locks</code> lease blocks BFCache! Close or release handles in the <code>pagehide</code> event (never <code>unload</code>) and reopen them in <code>pageshow</code> when <code>e.persisted</code> is true.</li>
+        <li><strong>How SQLite Runs at Native Speed Inside OPFS:</strong> Compiling SQLite to WebAssembly is easy; making <code>fsync()</code> and random 4&nbsp;KiB page writes fast is the hard part. Official <strong>sqlite3-wasm</strong> registers a custom <strong>VFS (Virtual File System)</strong> running inside a Worker that maps database file offsets straight onto <code>FileSystemSyncAccessHandle.read(buf, { at })</code> / <code>write(buf, { at })</code>. For multi-tab access, one leader tab holds the OPFS handle using <strong>Web Locks</strong> (or a <code>SharedArrayBuffer</code> + <code>Atomics</code> RPC proxy bridges requests from other tabs).</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Cross-tab leader election with Web Locks API (prevents OPFS corruption)',
+      `// Only ONE tab at a time acquires the exclusive OPFS database lock.
+// If the user closes that tab, the browser AUTOMATICALLY releases the lock
+// and hands ownership to the next waiting tab—no fragile heartbeat timers!
+await navigator.locks.request('app-opfs-db-writer', { mode: 'exclusive' }, async () => {
+  const root = await navigator.storage.getDirectory();
+  const file = await root.getFileHandle('app.sqlite', { create: true });
+
+  // Inside a Worker: open SyncAccessHandle and serve SQL queries until tab closes
+  const closePromise = new Promise((resolve) =>
+    window.addEventListener('pagehide', resolve, { once: true })
+  );
+  await closePromise; // keep lock cleanly until BFCache / page unload
+});`,
+      'js'
+    )}
   `;
 }
 

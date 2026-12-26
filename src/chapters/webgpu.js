@@ -302,6 +302,31 @@ if (err) console.error('WebGPU validation error:', err.message);`,
       1,
       'ceil(130 / 64) = 3 workgroups, launching 192 threads. The final 62 tail threads must guard against out-of-bounds access with an early return.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">6.4 Tiled Shared Memory, Bind Group Tiers &amp; GPU-Driven Rendering</h2>
+      <ul>
+        <li><strong>Why <code>workgroupBarrier()</code> Makes Matrix Multiply 16× Faster:</strong> Naive matmul reads global VRAM on every multiply-add. Tiling loads a <code>16×16</code> patch of matrices <code>A</code> and <code>B</code> into ultra-fast on-chip SRAM (<code>var&lt;workgroup&gt; tileA</code>), calls <strong><code>workgroupBarrier()</code></strong> so every thread waits until the tile finishes loading, computes 16 multiply-adds from SRAM, and repeats—slashing DRAM bandwidth by <strong>16×</strong>!</li>
+        <li><strong>Bind Group Update Frequency:</strong> Organize resources by how often they change: <code>@group(0)</code> = per-frame globals (camera, time, lights), <code>@group(1)</code> = per-material (textures, samplers), <code>@group(2)</code> = per-object transforms. Rebinding only the dirty group avoids rebuilding descriptor tables every draw.</li>
+        <li><strong>GPU-Driven Rendering (<code>drawIndirect</code>):</strong> A compute shader tests 100,000 objects against the camera frustum, compacts visible objects into a storage buffer, and writes the exact vertex/instance counts directly into an <strong>indirect draw buffer</strong>—zero CPU round-trip!</li>
+        <li><strong>Sub-Microsecond Profiling:</strong> Request the optional <code>'timestamp-query'</code> feature to ask the GPU hardware clock exactly how many nanoseconds each compute or render pass took—JavaScript <code>performance.now()</code> only measures command <em>submission</em>, not GPU execution!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'WGSL Workgroup Shared-Memory Barrier Pattern',
+      `var<workgroup> tileA: array<f32, 256>; // 16x16 fast on-chip SRAM
+
+@compute @workgroup_size(16, 16)
+fn main(@builtin(local_invocation_id) lid: vec3<u32>) {
+  let idx = lid.y * 16u + lid.x;
+  tileA[idx] = loadFromGlobalA(lid);
+  workgroupBarrier(); // ALL 256 threads wait here before reading neighbors!
+  let sum = computeFromTile(lid);
+  storeToGlobalC(lid, sum);
+}`,
+      'rust'
+    )}
   `;
 }
 

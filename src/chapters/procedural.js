@@ -206,6 +206,28 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
       0,
       'Lacunarity controls the frequency multiplier per octave (typically ~2.0), while persistence controls the amplitude decay multiplier (typically ~0.5).'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">8.4 Integer Hashes, Divergence-Free Curl Noise &amp; Erosion</h2>
+      <ul>
+        <li><strong>Why <code>fract(sin(dot(...)) * 43758.5)</code> Breaks Across GPUs:</strong> Classic Shadertoy sine hashes produce visibly different patterns on Apple M-series vs. NVIDIA vs. Intel GPUs (and lose precision far from the origin!). In production shaders and procedural games, use a deterministic <strong>integer bit-mixing hash</strong> (like <strong>PCG / Wang / xxHash</strong>) operating on <code>u32</code> grid coordinates.</li>
+        <li><strong>Curl Noise (Incompressible Swirls):</strong> If you push particles along raw noise vectors, they awkwardly clump into dark "sinks" and explode out of "sources". Taking the <strong>2D Curl</strong> <code>v = (∂N/∂y, −∂N/∂x)</code> guarantees <strong>zero divergence</strong> (<code>∇·v = 0</code>)—fluid, smoke, and magic dust flow cleanly around obstacles forever without clumping!</li>
+        <li><strong>True Perlin Output Range:</strong> 2D gradient Perlin noise rarely hits <code>−1</code> or <code>+1</code>—its theoretical bounds are <code>[−√2/2, +√2/2] ≈ [−0.707, +0.707]</code> (and even narrower in 3D). Rescale or apply smooth contrast curves if your biomes seem overly concentrated near sea level.</li>
+        <li><strong>Hydraulic Erosion (Beyond Pure fBM):</strong> Pure fBM always looks slightly "melted" and symmetric. Dropping 20,000 simulated rain droplets onto your heightmap—tracking velocity, sediment capacity, eroding steep slopes, and depositing silt in valleys—produces astonishingly realistic river deltas and sharp mountain ridges!</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Cross-GPU deterministic 32-bit PCG integer hash (zero sin() drift)',
+      `function pcgHash(input) {
+  let state = Math.imul(input >>> 0, 747796405) + 2891336453 >>> 0;
+  let word = Math.imul(((state >>> ((state >>> 28) + 4)) ^ state) >>> 0, 277803737) >>> 0;
+  return ((word >>> 22) ^ word) >>> 0; // uniform full-range uint32!
+}
+const hash01 = (ix, iy, seed = 0) =>
+  pcgHash(pcgHash(ix ^ seed) ^ (iy + 0x9e3779b9)) / 4294967296;`,
+      'js'
+    )}
   `;
 }
 

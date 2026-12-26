@@ -401,6 +401,54 @@ function tryPop() {
       2,
       'Transferable objects transfer memory ownership in constant time. To prevent simultaneous mutation without locks, the sender’s ArrayBuffer is detached (neutered) so byteLength becomes 0.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">2.6 Hardware Reality: Cache Lines, False Sharing &amp; Work Stealing</h2>
+      <p>
+        Spawning 4 workers across 4 CPU cores does <em>not</em> guarantee a 4× speedup—three hardware details explain why:
+      </p>
+      <ul>
+        <li><strong>64-Byte Cache Lines &amp; False Sharing:</strong> CPUs never fetch a single 4-byte integer from RAM; they load an entire <strong>64-byte cache line</strong> (16 consecutive <code>Int32</code> values) into L1 cache. If Worker A loops on <code>Atomics.add(arr, 0, 1)</code> and Worker B loops on <code>Atomics.add(arr, 1, 1)</code>, both cores fight for exclusive ownership of the <em>exact same cache line</em> under the MESI coherence protocol—ping-ponging it across cores and running <strong>5–20× slower than a single thread!</strong> Fix: pad each worker's hot counter to its own 64-byte slot (indices <code>0, 16, 32, 48</code>).</li>
+        <li><strong>Sequential Consistency in JS <code>Atomics</code>:</strong> Unlike C++/Rust (which expose <code>Relaxed</code>, <code>Acquire</code>, and <code>Release</code> orderings), JavaScript's <code>Atomics</code> operations are all <strong>sequentially consistent (<code>SeqCst</code>)</strong>—easier to reason about because no CPU/compiler reordering can cross an atomic op, at a small fence cost on ARM64.</li>
+        <li><strong>Static Partitioning vs. Dynamic Work Queues:</strong> Notice in Lab 2A that dividing <code>2..1,400,000</code> into 4 equal numeric ranges isn't actually equal work—testing primality for numbers near <code>1,400,000</code> takes √1,400,000 ≈ 1,183 iterations, while numbers near <code>10,000</code> take only 100! Real thread pools hand out small <strong>chunks (work queue / work stealing)</strong> so fast cores grab more work instead of sitting idle waiting for the slowest worker.</li>
+      </ul>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Memory Tier</th>
+              <th>Typical Size</th>
+              <th>Access Latency</th>
+              <th>Relative Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>L1 Data Cache</strong></td><td>32–64 KiB / core</td><td>~1 ns (3–4 cycles)</td><td>1×</td></tr>
+            <tr><td><strong>L2 Cache</strong></td><td>256 KiB–2 MiB / core</td><td>~4 ns</td><td>4×</td></tr>
+            <tr><td><strong>L3 Shared Cache</strong></td><td>8–64 MiB (shared)</td><td>~12–25 ns</td><td>15×</td></tr>
+            <tr><td><strong>Main RAM (DRAM)</strong></td><td>8–64 GiB</td><td>~60–100 ns</td><td><strong>80×</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${codeWell(
+      'Avoiding false sharing in SharedArrayBuffer with 64-byte cache-line padding',
+      `// Each Int32 is 4 bytes -> 16 Int32 slots = 64 bytes (1 full CPU cache line)
+const STRIDE = 16;
+const sab = new SharedArrayBuffer(4 * STRIDE * 4);
+const counters = new Int32Array(sab);
+
+// Worker 0 writes counters[0], Worker 1 writes counters[16], Worker 2 writes counters[32]...
+// Zero cache-line bouncing across CPU cores!
+const mySlot = workerId * STRIDE;
+let localSum = 0;
+for (let i = start; i < end; i++) {
+  if (isPrime(i)) localSum++; // keep hot loop in CPU register!
+}
+Atomics.add(counters, mySlot, localSum); // 1 atomic write total!`,
+      'js'
+    )}
   `;
 }
 
