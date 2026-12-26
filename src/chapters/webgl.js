@@ -420,6 +420,49 @@ export function render() {
       `<p>WebGL was designed in 2011 around OpenGL ES, relying on a global mutable state machine with high CPU driver overhead. <strong>WebGPU</strong> replaces it with explicit command buffers, immutable pipeline state objects, and first-class <strong>compute shaders</strong> (general-purpose GPU math not tied to triangles or pixels)—enabling client-side AI inference, fluid solvers, and particle physics over millions of bodies.</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">3.4 Essential GLSL Math Recipes &amp; Real-World Traps</h2>
+      <p>
+        Almost every shader you write relies on four tiny built-in math primitives:
+      </p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>GLSL Function</th>
+              <th>Example</th>
+              <th>Visual Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>dot(n, l)</code></strong></td>
+              <td><code>max(dot(normal, lightDir), 0.0)</code></td>
+              <td>1.0 when surface faces light head-on; 0.0 when perpendicular or facing away (Lambert diffuse!).</td>
+            </tr>
+            <tr>
+              <td><strong><code>smoothstep(a, b, x)</code></strong></td>
+              <td><code>smoothstep(0.49, 0.50, dist)</code></td>
+              <td>Crisp anti-aliased edge transition with zero jagged aliasing pixels.</td>
+            </tr>
+            <tr>
+              <td><strong><code>mix(c1, c2, t)</code></strong></td>
+              <td><code>mix(navy, terracotta, uv.x)</code></td>
+              <td>Linear blend (lerp) between two colors, vectors, or floats.</td>
+            </tr>
+            <tr>
+              <td><strong>Swizzling</strong></td>
+              <td><code>vec3 bgr = col.bgr;</code></td>
+              <td>Zero-cost reordering/duplicating of vector channels in hardware.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Common WebGL Production Traps:</strong> Always listen for <code>webglcontextlost</code> (mobile OSes reclaim GPU memory when backgrounded), prefer <code>highp float</code> in raymarching shaders so distant geometry doesn't jitter on mobile GPUs, and remember that <strong>branching (<code>if/else</code>) inside a GPU warp</strong> forces threads in the same group to execute <em>both</em> branches if even one pixel disagrees!
+      </p>
+    </div>
+
     ${quizHtml(
       'webgl-q1',
       'What creates the illusion of perspective depth (distant objects appearing smaller) inside the GPU pipeline?',

@@ -279,6 +279,46 @@ console.log(buffer.byteLength); // 0 — buffer is now neutered on main thread!`
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">4.4 The Four Kinds of Browser Workers &amp; Real Patterns</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Lifetime &amp; Scope</th>
+              <th>Typical Job</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Dedicated Worker</strong></td>
+              <td>Owned by 1 browser tab</td>
+              <td>Physics, image codecs, WASM compute, JSON parsing</td>
+            </tr>
+            <tr>
+              <td><strong>Shared Worker</strong></td>
+              <td>Shared across tabs of same origin</td>
+              <td>Single WebSocket connection or SQLite lock coordinator</td>
+            </tr>
+            <tr>
+              <td><strong>Service Worker</strong></td>
+              <td>Event-driven proxy (survives tab close)</td>
+              <td>Offline caching, PWA interceptors, push notifications</td>
+            </tr>
+            <tr>
+              <td><strong>Worklet</strong> (Audio / Paint)</td>
+              <td>Ultra-lightweight sandboxed thread</td>
+              <td>128-sample real-time audio DSP, custom CSS painting</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Pro Pattern — Generation IDs:</strong> When a user drags a slider rapidly (triggering 20 worker jobs), older jobs might finish <em>after</em> newer ones and paint stale results! Attach a monotonically increasing <code>jobId</code> to every <code>postMessage</code> and ignore any response where <code>msg.jobId !== latestJobId</code>.
+      </p>
+    </div>
+
     ${quizHtml(
       'workers-q1',
       'What happens to buffer.byteLength on the main thread immediately after calling worker.postMessage(buffer, [buffer])?',

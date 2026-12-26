@@ -185,6 +185,39 @@ osc.start();`,
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">5.3 Worked Audio Math &amp; Click-Free Envelopes</h2>
+      <p>
+        Two tiny formulas show up in almost every browser synthesizer:
+      </p>
+      <div class="formula-block">
+        <span>f(midi) = 440 × 2<sup>(midi − 69) / 12</sup> &nbsp;&nbsp;|&nbsp;&nbsp; dB = 20 · log₁₀(gain)</span>
+        <span class="formula-note">A4 = MIDI 69 (440 Hz) · C4 = MIDI 60 (261.6 Hz)</span>
+      </div>
+      <p>
+        <strong>Why do sudden volume changes "click"?</strong> Setting <code>gain.gain.value = 0</code> instantly cuts the waveform mid-cycle—creating a sharp vertical cliff full of high-frequency energy that your speaker reproduces as a pop! Always ramp smoothly over 5–15&nbsp;ms using <code>linearRampToValueAtTime()</code> or <code>setTargetAtTime()</code>.
+      </p>
+    </div>
+
+    ${codeWell(
+      'Real AudioWorkletProcessor — Running custom DSP off the main thread',
+      `// processor.js — loaded via audioCtx.audioWorklet.addModule('./processor.js')
+class SoftClipProcessor extends AudioWorkletProcessor {
+  process(inputs, outputs) {
+    const inp = inputs[0][0];
+    const out = outputs[0][0];
+    if (!inp) return true;
+    // Exactly 128 samples per quantum on a real-time OS thread!
+    for (let i = 0; i < out.length; i++) {
+      out[i] = Math.tanh(inp[i] * 2.5); // warm analog-style saturation
+    }
+    return true;
+  }
+}
+registerProcessor('soft-clip', SoftClipProcessor);`,
+      'js'
+    )}
+
     ${quizHtml(
       'audio-q1',
       'If a signal of 9 kHz is sampled at 12 kHz without an anti-aliasing filter, what frequency does the reconstructed wave appear to have?',

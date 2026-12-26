@@ -11,8 +11,12 @@ import * as workers from './chapters/workers.js';
 import * as audio from './chapters/audio.js';
 import * as pipeline from './chapters/pipeline.js';
 import * as procedural from './chapters/procedural.js';
+import * as gpui from './chapters/gpui.js';
+import * as webgpu from './chapters/webgpu.js';
+import * as crdt from './chapters/crdt.js';
+import * as websockets from './chapters/websockets.js';
 
-const MODULES = [home, wasm, canvas, webgl, workers, audio, pipeline, procedural];
+const MODULES = [home, wasm, canvas, webgl, workers, audio, pipeline, procedural, gpui, webgpu, crdt, websockets];
 const CHAPTER_MAP = new Map(MODULES.map((m) => [m.meta.id, m]));
 const METAS = MODULES.map((m) => m.meta);
 
@@ -45,7 +49,7 @@ function buildShell() {
             <circle cx="12" cy="14" r="2.2" fill="#B84A27"/>
           </svg>
         </span>
-        <span>Browser Internals Lab</span>
+        <span>Browser Internals Handbook</span>
       </button>
       <button class="menu-btn" id="mobile-menu-btn" aria-label="Toggle chapter menu">Chapters ☰</button>
     </div>
@@ -53,7 +57,7 @@ function buildShell() {
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
     <div class="app-shell">
-      <aside class="sidebar" id="sidebar" aria-label="Curriculum Navigation">
+      <aside class="sidebar" id="sidebar" aria-label="Handbook Navigation">
         <div class="sidebar-header">
           <button class="brand-link" data-nav="home" style="background:none;padding:0;cursor:pointer;text-align:left;width:100%">
             <div class="brand-mark">
@@ -65,14 +69,14 @@ function buildShell() {
             </div>
             <div>
               <div class="brand-title">Browser Internals</div>
-              <div class="brand-sub">Interactive Lab</div>
+              <div class="brand-sub">Engineering Handbook</div>
             </div>
           </button>
 
           <div class="progress-box">
             <div class="progress-meta">
               <span>Reading progress</span>
-              <span id="progress-label">0 / 7</span>
+              <span id="progress-label">0 / 11</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" id="progress-fill" style="width:0%"></div>
@@ -198,7 +202,7 @@ function navigate(id, pushHash = true) {
   bindQuizzes(article);
   mod.mount(article, activeCleanup);
 
-  document.title = `${mod.meta.title} — Browser Internals Lab`;
+  document.title = `${mod.meta.title} — The Browser Internals Handbook`;
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

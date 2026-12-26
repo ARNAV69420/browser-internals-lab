@@ -275,6 +275,50 @@ export function render() {
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">2.4 Worked Example &amp; Canvas 2D Performance Playbook</h2>
+      <p>
+        Suppose you want to place a point <code>P = (10, 0)</code> on a shape that is rotated <strong>90°</strong> and translated by <strong><code>(100, 50)</code></strong>:
+      </p>
+      <ul>
+        <li><strong><code>Translate × Rotate</code> (spin locally, then place):</strong> First rotate <code>(10, 0)</code> by 90° → <code>(0, 10)</code>. Then add <code>(100, 50)</code> → <strong><code>(100, 60)</code></strong>.</li>
+        <li><strong><code>Rotate × Translate</code> (move out, then orbit origin!):</strong> First add <code>(100, 50)</code> → <code>(110, 50)</code>. Then rotate 90° around <code>(0, 0)</code> → <strong><code>(−50, 110)</code></strong>! Completely different destination!</li>
+      </ul>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Optimization</th>
+              <th>Impact</th>
+              <th>Why It Works</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>getContext('2d', { alpha: false })</code></strong></td>
+              <td>High</td>
+              <td>Skips blending the canvas against page background HTML behind it every frame.</td>
+            </tr>
+            <tr>
+              <td><strong>Avoid <code>ctx.shadowBlur</code> in loops</strong></td>
+              <td>Huge</td>
+              <td>Forces an expensive CPU/GPU blur pass per shape; pre-bake a soft glow sprite once instead.</td>
+            </tr>
+            <tr>
+              <td><strong>Batch strokes with one <code>beginPath()</code></strong></td>
+              <td>Medium–High</td>
+              <td>1,000 grid lines in 1 <code>stroke()</code> call beats 1,000 separate path tessellations.</td>
+            </tr>
+            <tr>
+              <td><strong><code>Uint32Array</code> packed writes</strong></td>
+              <td>2–4× faster</td>
+              <td>Writes RGBA in 1 integer store instead of 4 clamped byte writes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     ${quizHtml(
       'canvas-q1',
       'Why is a Canvas 2D backing store scaled by devicePixelRatio instead of only setting CSS width and height?',

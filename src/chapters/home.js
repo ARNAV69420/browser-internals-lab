@@ -29,18 +29,19 @@ export function render(chapters) {
   return `
     <div class="hero-grid">
       <div>
-        <div class="hero-eyebrow">Interactive Technical Monograph</div>
-        <h1 class="hero-title">Inside the Modern Browser</h1>
+        <div class="hero-eyebrow">Interactive Engineering Handbook · 11 Chapters</div>
+        <h1 class="hero-title">The Browser Internals Handbook</h1>
         <p class="hero-desc">
-          A deep, hands-on guide to the low-level engines powering high-frame-rate web software:
-          <strong>WebAssembly linear memory</strong>, <strong>Canvas 2D raster pipelines</strong>,
-          <strong>WebGL &amp; GLSL shaders</strong>, <strong>multithreaded Web Workers</strong>,
-          <strong>real-time Web Audio DSP</strong>, and the <strong>16.67&nbsp;ms frame budget</strong>.
-          Every concept comes with live, runnable instrumentation—no videos, no fake mockups.
+          A first-principles handbook covering the engines powering modern software:
+          <strong>WebAssembly &amp; Rust</strong>, <strong>Canvas 2D</strong>,
+          <strong>WebGL</strong>, <strong>Web Workers</strong>,
+          <strong>Web Audio DSP</strong>, <strong>Zed’s GPUI</strong>,
+          <strong>WebGPU compute</strong>, <strong>local-first CRDTs</strong>, and
+          <strong>WebSockets / WebTransport</strong>. Clear mental models, worked examples, and live labs.
         </p>
         <div class="hero-actions">
           <button class="btn btn-primary" data-nav="wasm">Start Chapter 01 — WebAssembly</button>
-          <button class="btn" data-nav="webgl">Jump to GLSL Shader Lab</button>
+          <button class="btn" data-nav="gpui">Explore Ch 08 — GPUI</button>
         </div>
       </div>
 
@@ -117,11 +118,43 @@ export function render(chapters) {
           </div>
           <div class="stack-go">Ch 07 →</div>
         </div>
+        <div class="stack-layer" data-nav="gpui">
+          <div class="stack-tier">GPU UI Engine</div>
+          <div class="stack-info">
+            <strong>GPU-Accelerated UI &amp; Zed’s GPUI Architecture</strong>
+            <span>Hybrid 3-phase frame · SDF rounded quads · Glyph atlas batching</span>
+          </div>
+          <div class="stack-go">Ch 08 →</div>
+        </div>
+        <div class="stack-layer" data-nav="webgpu">
+          <div class="stack-tier">Compute GPU</div>
+          <div class="stack-info">
+            <strong>WebGPU, WGSL &amp; Parallel Compute Shaders</strong>
+            <span>Command buffers · Workgroup tiling · Flow-field &amp; WebLLM math</span>
+          </div>
+          <div class="stack-go">Ch 09 →</div>
+        </div>
+        <div class="stack-layer" data-nav="crdt">
+          <div class="stack-tier">Local-First</div>
+          <div class="stack-info">
+            <strong>Local-First Sync, OPFS &amp; CRDTs</strong>
+            <span>PN-Counters · Offline merge laws · Strong eventual consistency</span>
+          </div>
+          <div class="stack-go">Ch 10 →</div>
+        </div>
+        <div class="stack-layer" data-nav="websockets">
+          <div class="stack-tier">Real-Time Net</div>
+          <div class="stack-info">
+            <strong>WebSockets, SSE &amp; WebTransport (HTTP/3 QUIC)</strong>
+            <span>RFC 6455 frame encoder · Masked bytes · TCP vs. QUIC loss sim</span>
+          </div>
+          <div class="stack-go">Ch 11 →</div>
+        </div>
       </div>
     </div>
 
-    <div class="chapter-kicker">Complete Curriculum</div>
-    <h2 class="section-heading first">Seven Deep-Dive Chapters</h2>
+    <div class="chapter-kicker">Handbook Contents</div>
+    <h2 class="section-heading first">Eleven Deep-Dive Chapters</h2>
     <div class="curriculum-grid">
       ${cards}
     </div>

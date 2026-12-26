@@ -581,6 +581,54 @@ pub fn greet(name: &str) -> String {
         )
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">1.5 Worked Example: Encoding LEB128 &amp; Real-World Case Studies</h2>
+      <p>
+        In Lab 1B, every section length was compressed with <strong>Unsigned LEB128</strong> (7 data bits per byte; top bit <code>1</code> means "keep reading"). Let's encode the number <strong><code>624,485</code></strong> by hand:
+      </p>
+      <ol>
+        <li>Binary of <code>624,485</code>: <code>10011000 01110110 0101</code> (20 bits).</li>
+        <li>Split from right to left into <strong>7-bit groups</strong>: <code>0100110</code> | <code>0001110</code> | <code>1100101</code>.</li>
+        <li>Reverse into little-endian order and prepend continuation bit <code>1</code> to every group except the last: <code><strong>1</strong>1100101</code> (<code>0xE5</code>), <code><strong>1</strong>0001110</code> (<code>0x8E</code>), <code><strong>0</strong>0100110</code> (<code>0x26</code>).</li>
+      </ol>
+      <p>
+        Notice small numbers like <code>5</code> fit in <strong>1 byte</strong> (<code>0x05</code>) instead of 4 bytes—keeping real <code>.wasm</code> modules remarkably compact!
+      </p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Real Product</th>
+              <th>Language → WASM</th>
+              <th>What Runs in WebAssembly</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Figma</strong></td>
+              <td>C++ → WASM</td>
+              <td>Vector scene graph, Boolean path ops, and custom WebGL canvas engine</td>
+            </tr>
+            <tr>
+              <td><strong>DuckDB-Wasm</strong></td>
+              <td>C++ → WASM + OPFS</td>
+              <td>Full columnar SQL analytics directly over Parquet/CSV files in the browser</td>
+            </tr>
+            <tr>
+              <td><strong>Typst / Squoosh</strong></td>
+              <td>Rust → WASM</td>
+              <td>Fast document layout &amp; SIMD image codecs (AVIF, WebP, MozJPEG)</td>
+            </tr>
+            <tr>
+              <td><strong>Rive / Photoshop Web</strong></td>
+              <td>C++ / Rust → WASM</td>
+              <td>Real-time vector skeletal animation &amp; heavy raster brush pipelines</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     ${quizHtml(
       'wasm-q1',
       'On a little-endian machine, if WebAssembly writes the 32-bit integer 0xFF112233 at byte offset 0 of an RGBA framebuffer, what color does Canvas display?',

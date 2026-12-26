@@ -1,8 +1,8 @@
-# Browser Internals Lab
+# The Browser Internals Handbook
 
-An interactive, visually rich technical monograph teaching the low-level engines inside modern web browsers—built with zero UI frameworks (pure Vite + ES Modules + Vanilla CSS) and real runnable labs.
+An interactive, first-principles engineering handbook teaching the low-level engines inside modern browsers and GPU-first software—built with zero UI frameworks (pure Vite + ES Modules + Vanilla CSS) and real runnable labs.
 
-## Curriculum & Interactive Labs
+## Handbook Chapters & Interactive Labs
 
 | Ch | Topic | Live Labs Included |
 |---:|---|---|
@@ -12,7 +12,11 @@ An interactive, visually rich technical monograph teaching the low-level engines
 | **04** | **Web Workers & Concurrency** | Main-thread freeze vs. real multi-worker OS thread pool, Structured Clone vs. Transferable latency benchmark, race condition vs. `Atomics.add()` simulator |
 | **05** | **Web Audio API & Real-Time DSP** | Live Biquad filter synthesizer with real-time oscilloscope & FFT spectrum, interactive Nyquist sampling & aliasing visualizer |
 | **06** | **Event Loop & Frame Pipeline** | Step-by-step Call Stack / Microtask / rAF / Task Queue stepper, live 120-element compositor vs. layout vs. forced synchronous reflow arena |
-| **07** | **Procedural Noise & Spatial Math** | Multi-octave fBM heightfield with domain warping, Marching Squares contour isolines, and 1D octave decomposition slice |
+| **07** | **Procedural Noise & Spatial Math** | First-principles lattice noise, multi-octave fBM heightfield with domain warping, Marching Squares contour isolines, 1D octave slice, and biome/ridge recipes |
+| **08** | **GPU-Accelerated UI & GPUI** | Zed’s GPUI hybrid 3-phase frame pipeline, Rust `Render` trait example, live SDF rounded-card/border/shadow shader lab, and Glyph Atlas draw-call batching visualizer |
+| **09** | **WebGPU & Compute Shaders** | Command buffers & WGSL vs. WebGL, interactive workgroup dispatch tiling visualizer, live parallel flow-field particle simulation, and WebLLM context |
+| **10** | **Local-First Sync & CRDTs** | Offline sync laws, interactive two-peer PN-Counter CRDT merge sandbox vs. naive Last-Write-Wins, and OPFS / IndexedDB storage overview |
+| **11** | **WebSockets, SSE & WebTransport** | RFC 6455 binary frame encoder (FIN, Opcode, XOR mask), SSE/WebRTC/QUIC comparison, and live TCP vs. QUIC head-of-line blocking simulator |
 
 ## Local Development
 

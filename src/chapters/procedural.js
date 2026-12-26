@@ -136,6 +136,48 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">7.2 Noise Families &amp; Practical Procedural Recipes</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Visual Character</th>
+              <th>Common Use Case</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Value Noise</strong></td>
+              <td>Soft cloudy blobs interpolated between corner heights</td>
+              <td>Quick heightmaps, simple fog, UI textures</td>
+            </tr>
+            <tr>
+              <td><strong>Perlin / Gradient</strong></td>
+              <td>Interpolated corner slopes—fewer flat spots</td>
+              <td>Clouds, wood grain, rolling hills</td>
+            </tr>
+            <tr>
+              <td><strong>Simplex / OpenSimplex</strong></td>
+              <td>Triangle/tetrahedron lattice—fewer axis artifacts &amp; faster in 3D/4D</td>
+              <td>Volumetric clouds, caves, large open-world terrain</td>
+            </tr>
+            <tr>
+              <td><strong>Worley / Voronoi</strong></td>
+              <td>Distance to nearest random seed points</td>
+              <td>Water caustics, cracked mud, stone cobbles, scales</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Ridged Mountains:</strong> Replace <code>n</code> with <code>1.0 − abs(n * 2.0 − 1.0)</code> to fold valleys sharply upward into knife-edge alpine peaks!</li>
+        <li><strong>Marble Veins:</strong> Feed fBM into a sine wave: <code>0.5 + 0.5 * sin(x * 0.08 + 6.0 * fbm(x, y))</code>.</li>
+        <li><strong>Biome Maps (Minecraft-style):</strong> Sample two independent fBM fields—one for <em>temperature</em> and one for <em>humidity</em>—and look up Desert, Forest, Tundra, or Swamp from a 2D table!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'noise-q1',
       'In Fractal Brownian Motion (fBM), what does increasing lacunarity from 2.0 to 3.0 do?',

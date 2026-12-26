@@ -156,6 +156,54 @@ console.log("2: sync end");`,
       `<p><code>will-change: transform</code> promotes a DOM element into its own GPU compositor texture layer. That avoids re-painting, but every promoted layer consumes real <strong>VRAM</strong>: <code>width × height × 4 bytes × DPR²</code>. Putting it on hundreds of cards silently explodes GPU memory, especially on mobile GPUs—apply it sparingly only to elements actively animating.</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">6.3 Concrete Frame Budgets &amp; Fixing Layout Thrashing</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Refresh Rate</th>
+              <th>Total Frame Time</th>
+              <th>Safe JS Budget</th>
+              <th>Browser Overhead (Style/Layout/Paint/GPU)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>60 Hz</strong> (Desktop / Standard)</td>
+              <td><code>16.67 ms</code></td>
+              <td>~<code>10 ms</code></td>
+              <td>~<code>6 ms</code></td>
+            </tr>
+            <tr>
+              <td><strong>120 Hz</strong> (ProMotion / Gaming)</td>
+              <td><code>8.33 ms</code></td>
+              <td>~<code>4–5 ms</code></td>
+              <td>~<code>3–4 ms</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        For long non-visual work, break it up with <code>scheduler.yield()</code> (or <code>requestIdleCallback</code>) so clicks never wait behind 200&nbsp;ms scripts. And whenever mutating DOM styles, <strong>batch every read first, then every write</strong>:
+      </p>
+    </div>
+
+    ${codeWell(
+      'Before (100× Forced Reflow) vs. After (1× Layout Pass)',
+      `// ❌ BAD: interleaves write + read -> forces layout flush every iteration!
+for (const el of cards) {
+  el.style.width = el.offsetHeight * 1.5 + 'px';
+}
+
+// ✅ GOOD: phase 1 reads all geometry; phase 2 applies all writes!
+const heights = cards.map((el) => el.offsetHeight);
+cards.forEach((el, i) => {
+  el.style.width = heights[i] * 1.5 + 'px';
+});`,
+      'js'
+    )}
+
     ${quizHtml(
       'pipe-q1',
       'Inside a loop of 100 DOM elements, what happens when you write el.style.width = ... and immediately read el.offsetHeight on the next line?',
