@@ -51,8 +51,9 @@ export function highlightCode(code, lang = 'js') {
     out = out.replace(/^([a-z0-9_-]+)(?=\s*=)/gm, '<span class="tok-type">$1</span>');
     out = out.replace(/\b(true|false)\b/g, '<span class="tok-kw">$1</span>');
   } else if (lang === 'wat') {
-    out = out.replace(/\b(module|func|param|result|local|memory|export|import|loop|block|if|else|end|br|br_if|call)\b/g, '<span class="tok-kw">$1</span>');
-    out = out.replace(/\b(i32|i64|f32|f64|v128)(?:\.[a-z0-9_]+)?\b/g, '<span class="tok-type">$&</span>');
+    out = out.replace(/\b(module|func|param|result|local|global|mut|memory|data|table|elem|type|export|import|loop|block|if|then|else|end|br|br_if|br_table|return|call|call_indirect|drop|select|funcref|externref)\b/g, '<span class="tok-kw">$1</span>');
+    out = out.replace(/\b(i32|i64|f32|f64|v128|local|global|memory)(?:\.[a-z0-9_]+)?\b/g, '<span class="tok-type">$&</span>');
+    out = out.replace(/(\$[a-zA-Z0-9_.-]+)/g, '<span class="tok-fn">$1</span>');
   } else {
     out = out.replace(/\b(const|let|var|function|async|await|return|if|else|for|while|new|class|import|export|from|of|in|true|false|null|undefined|try|catch)\b/g, '<span class="tok-kw">$1</span>');
     out = out.replace(/\b(WebAssembly|Float32Array|Float64Array|Uint8Array|Uint8ClampedArray|Uint32Array|Int32Array|ArrayBuffer|SharedArrayBuffer|Atomics|Worker|OffscreenCanvas|ImageData|AudioContext|Promise|Math)\b/g, '<span class="tok-type">$1</span>');

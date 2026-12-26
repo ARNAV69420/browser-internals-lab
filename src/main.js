@@ -49,7 +49,7 @@ function buildShell() {
             <circle cx="12" cy="14" r="2.2" fill="#B84A27"/>
           </svg>
         </span>
-        <span>Browser Internals Handbook</span>
+        <span>Browser Internals</span>
       </button>
       <button class="menu-btn" id="mobile-menu-btn" aria-label="Toggle chapter menu">Chapters ☰</button>
     </div>

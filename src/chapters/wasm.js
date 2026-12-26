@@ -1,14 +1,14 @@
-import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
+import { codeWell, deepDive, quizHtml, highlightCode } from '../components/ui.js';
 import { WASM_SIZE, WASM_SECTIONS, WASM_WAT, WASM_BASE64 } from '../data/wasmMeta.js';
 
 export const meta = {
   id: 'wasm',
   num: '01',
   title: 'WebAssembly & Linear Memory',
-  subtitle: 'Stack machines, zero-copy framebuffers & raw bytes',
-  cardDesc: 'Dissect a real 1,743-byte .wasm binary, inspect IEEE-754 Mandelbrot pixels directly in linear memory, and benchmark WASM vs. JavaScript.',
-  readTime: '14 min read',
-  labsCount: '3 Live Labs',
+  subtitle: 'Stack machines, WAT syntax, Rust & zero-copy memory',
+  cardDesc: 'Dissect a real 1,743-byte .wasm binary, learn WAT syntax with an interactive stack stepper, compile Rust to WASM, and benchmark Mandelbrot rendering.',
+  readTime: '22 min read',
+  labsCount: '4 Live Labs',
 };
 
 function decodeBase64(b64) {
@@ -130,7 +130,7 @@ export function render() {
     <div class="chapter-kicker">
       <span>Chapter 01</span>
       <span class="meta-sep">·</span>
-      <span class="meta-time">14 min read</span>
+      <span class="meta-time">22 min read</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">Real ${WASM_SIZE}-byte binary</span>
     </div>
@@ -144,6 +144,7 @@ export function render() {
       <ul>
         <li>From first principles: why JavaScript needs guards, what a <strong>stack machine</strong> is, and how browsers safely run compiled code.</li>
         <li>The exact byte-level anatomy of a <code>.wasm</code> binary (Magic, Version, LEB128 sections, stack opcodes).</li>
+        <li><strong>WAT (WebAssembly Text Format):</strong> S-expressions, folded vs. flat stack syntax, functions, locals, imports/exports, memory, loops, and tables—plus an interactive stack stepper.</li>
         <li>How linear memory works in 64&nbsp;KiB pages and zero-copy Canvas rendering via <code>Uint8ClampedArray</code>.</li>
         <li><strong>Rust → WebAssembly:</strong> how real production apps compile Rust (<code>Cargo.toml</code>, <code>extern "C"</code>, <code>wasm-bindgen</code>) into tiny <code>.wasm</code> modules.</li>
       </ul>
@@ -174,7 +175,7 @@ export function render() {
 
       <h2 class="section-heading">1.1 The Zero-Copy Framebuffer Lab</h2>
       <p>
-        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total). We hand-assembled it in <code>scripts/build-wasm.mjs</code> purely so you can inspect every single byte in Lab 1B—later in Section 1.4 we'll write the <strong>exact same renderer in real Rust</strong>, which is how you build WASM in practice.
+        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total). We hand-assembled it in <code>scripts/build-wasm.mjs</code> purely so you can inspect every single byte in Lab 1B—later in Section 1.5 we'll write the <strong>exact same renderer in real Rust</strong>, which is how you build WASM in practice.
       </p>
       <p>
         WASM writes every pixel directly into its own 16-page (1&nbsp;MiB) <code>WebAssembly.Memory</code> using hardware IEEE-754 <code>f64</code> math and a single <code>i32.store</code> per pixel. JavaScript simply wraps a typed-array view over those exact bytes and hands them to <code>ctx.putImageData()</code>—zero per-pixel copying.
@@ -304,7 +305,235 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">1.3 Linear Memory, Endianness &amp; Zero-Copy Views</h2>
+      <h2 class="section-heading">1.3 What Is WAT? (WebAssembly Text Format)</h2>
+      <p>
+        Reading raw hex bytes like <code>20 00 20 01 6A 0B</code> in Lab 1B is impossible for humans. <strong>WAT (WebAssembly Text Format, file extension <code>.wat</code>)</strong> is the official, human-readable text representation of a WebAssembly binary—just like <code>mov</code> and <code>add</code> are readable assembly mnemonics for raw x86 machine code.
+      </p>
+      <p>
+        Crucially, <strong>WAT is a 1-to-1 lossless mirror of <code>.wasm</code></strong>. There is no fancy optimizer or hidden runtime rewriting your logic:
+      </p>
+      <ul>
+        <li>You can convert <strong><code>.wat → .wasm</code></strong> using <code>wat2wasm</code> (from the WABT toolkit) to produce exact binary bytes.</li>
+        <li>You can convert <strong>any <code>.wasm → .wat</code></strong> using <code>wasm2wat</code>—which is what Chrome/Firefox DevTools automatically show when you open a compiled WebAssembly module in the Debugger tab!</li>
+        <li><strong>When do you use WAT?</strong> Even when you write Rust or C++, learning to <em>read</em> WAT lets you inspect what LLVM actually emitted, check whether SIMD instructions kicked in, spot accidental bounds-checks or panic paths, and debug low-level crashes.</li>
+      </ul>
+
+      <h3 class="sub-heading">1.3.1 S-Expressions: Folded vs. Flat Stack Syntax</h3>
+      <p>
+        WAT uses Lisp-style <strong>S-expressions</strong>—everything lives inside matching parentheses <code>(keyword ...)</code>, and comments start with <code>;;</code> (line comment) or <code>(; ... ;)</code> (block comment). You can write instructions in <em>two completely equivalent styles</em> that compile to the <strong>exact same bytes</strong>:
+      </p>
+    </div>
+
+    <div class="split-2" style="margin:1rem 0 1.4rem">
+      ${codeWell(
+        'Flat stack syntax (matches binary execution order)',
+        `(func $add (param $a i32) (param $b i32) (result i32)
+  local.get $a   ;; push $a onto stack
+  local.get $b   ;; push $b onto stack
+  i32.add        ;; pop both, push sum
+)`,
+        'wat'
+      )}
+      ${codeWell(
+        'Folded S-expression (nested tree, easier to read)',
+        `(func $add (param $a i32) (param $b i32) (result i32)
+  (i32.add
+    (local.get $a)
+    (local.get $b)
+  )
+)`,
+        'wat'
+      )}
+    </div>
+
+    <div class="prose">
+      <h3 class="sub-heading">1.3.2 Interactive WAT Reference: Types, Variables &amp; Sections</h3>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>WAT Concept</th>
+              <th>Syntax Example</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Value Types</strong></td>
+              <td><code>i32</code>, <code>i64</code>, <code>f32</code>, <code>f64</code>, <code>v128</code></td>
+              <td>32/64-bit integers (signedness is on the <em>op</em>, e.g. <code>i32.lt_s</code> vs <code>i32.lt_u</code>), IEEE-754 floats, 128-bit SIMD vector</td>
+            </tr>
+            <tr>
+              <td><strong>Named vs. Index</strong></td>
+              <td><code>$width</code> or <code>0</code></td>
+              <td>Dollar-prefixed names are purely syntactic sugar for humans—the assembler converts <code>$a</code> to index <code>0</code>, <code>$b</code> to <code>1</code></td>
+            </tr>
+            <tr>
+              <td><strong>Function &amp; Locals</strong></td>
+              <td><code>(local $sum i32)</code></td>
+              <td>Declares a function-scoped variable initialized to zero. Read with <code>local.get</code>, write with <code>local.set</code>, write+keep on stack with <code>local.tee</code></td>
+            </tr>
+            <tr>
+              <td><strong>Imports</strong></td>
+              <td><code>(import "env" "log" (func $log (param i32)))</code></td>
+              <td>Calls a host JavaScript function (since WASM has no built-in <code>console.log</code> or DOM access)</td>
+            </tr>
+            <tr>
+              <td><strong>Exports</strong></td>
+              <td><code>(export "add" (func $add))</code></td>
+              <td>Exposes a function, memory, table, or global on <code>instance.exports</code> in JavaScript</td>
+            </tr>
+            <tr>
+              <td><strong>Globals</strong></td>
+              <td><code>(global $count (mut i32) (i32.const 0))</code></td>
+              <td>Module-wide variable (add <code>mut</code> to allow <code>global.set</code>; omit for immutable constants)</td>
+            </tr>
+            <tr>
+              <td><strong>Memory &amp; Data</strong></td>
+              <td><code>(memory 1 16)</code> · <code>(data (i32.const 0) "hi")</code></td>
+              <td>Allocates 1 initial (64&nbsp;KiB) to 16 max (1&nbsp;MiB) pages and pre-populates initial bytes at offset 0</td>
+            </tr>
+            <tr>
+              <td><strong>Loads &amp; Stores</strong></td>
+              <td><code>i32.store offset=4 align=2</code></td>
+              <td>Reads/writes linear memory using a base pointer on the stack plus a constant byte offset</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-heading">1.3.3 Complete Annotated WAT Module (Memory, Imports, Loops &amp; Exports)</h3>
+      <p>
+        Notice the trickiest rule in WAT control flow: <strong><code>br $label</code> jumps to the <em>END</em> of a <code>block</code> (breaks out), but jumps to the <em>TOP</em> of a <code>loop</code> (continues)!</strong> That's why every loop wraps a <code>(loop $continue ...)</code> inside an outer <code>(block $exit ...)</code>:
+      </p>
+    </div>
+
+    ${codeWell(
+      'sum_and_store.wat — Full module showing imports, memory, data, loop & exports',
+      `(module
+  ;; 1. Import a JS logger function (must be supplied in WebAssembly.instantiate imports)
+  (import "env" "log" (func $log (param i32)))
+
+  ;; 2. Define 1 page (64 KiB) of linear memory & export it to JavaScript
+  (memory (export "memory") 1)
+
+  ;; 3. Pre-load UTF-8 bytes "Hi" at memory address 0
+  (data (i32.const 0) "Hi")
+
+  ;; 4. Mutable module-wide global counter
+  (global $calls (mut i32) (i32.const 0))
+
+  ;; 5. Compute 1 + 2 + ... + n, store result at mem[8], log it, and return it
+  (func (export "sumTo") (param $n i32) (result i32)
+    (local $i i32)      ;; auto-initialized to 0
+    (local $sum i32)
+
+    ;; Increment call counter global
+    (global.set $calls (i32.add (global.get $calls) (i32.const 1)))
+
+    (block $exit        ;; branching to $exit jumps FORWARD out of the loop
+      (loop $again      ;; branching to $again jumps BACKWARD to loop start
+        ;; if ($i > $n) break out to $exit
+        (br_if $exit (i32.gt_s (local.get $i) (local.get $n)))
+
+        ;; $sum = $sum + $i
+        (local.set $sum (i32.add (local.get $sum) (local.get $i)))
+        ;; $i = $i + 1
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+
+        (br $again)     ;; jump back to top of loop
+      )
+    )
+
+    ;; Write final 32-bit sum to linear memory byte offset 8
+    (i32.store (i32.const 8) (local.get $sum))
+    ;; Call imported JS logger
+    (call $log (local.get $sum))
+    ;; Whatever remains on top of the stack is the return value
+    (local.get $sum)
+  )
+)`,
+      'wat'
+    )}
+
+    <div class="lab" id="wat-stepper-lab">
+      <div class="lab-header">
+        <div class="lab-title-group">
+          <div class="lab-kicker">Lab 1C · Interactive WAT Trace</div>
+          <div class="lab-title">WAT Operand Stack &amp; Locals Stepper</div>
+        </div>
+        <div class="seg-group" id="wat-prog-group">
+          <button class="seg-btn active" data-prog="add_scaled">Scaled Add</button>
+          <button class="seg-btn" data-prog="pixel_addr">Pixel Offset</button>
+          <button class="seg-btn" data-prog="loop_sum">Countdown Loop</button>
+        </div>
+      </div>
+      <div class="lab-body">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.6rem;margin-bottom:0.8rem">
+          <div class="seg-group" id="wat-syntax-group">
+            <button class="seg-btn active" data-syn="flat">Flat Stack Instructions</button>
+            <button class="seg-btn" data-syn="folded">Folded S-Expression</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem">
+            <button class="btn btn-sm" id="wat-prev-btn">← Prev</button>
+            <button class="btn btn-sm btn-primary" id="wat-next-btn">Next Step →</button>
+            <button class="btn btn-sm" id="wat-reset-btn">Reset</button>
+          </div>
+        </div>
+
+        <div class="hex-detail" id="wat-step-desc" style="margin-top:0;margin-bottom:0.85rem"></div>
+
+        <div class="split-lab">
+          <div class="code-well" style="margin:0">
+            <div class="code-header">
+              <span id="wat-code-title">add_scaled.wat</span>
+              <span id="wat-step-counter">Step 1 / 6</span>
+            </div>
+            <pre id="wat-code-view" style="min-height:190px;font-size:0.78rem;line-height:1.68"></pre>
+          </div>
+
+          <div style="display:grid;gap:0.75rem">
+            <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <div style="font-family:var(--font-mono);font-size:0.67rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:0.45rem">Operand Stack (top → right)</div>
+              <div id="wat-stack-view" style="display:flex;flex-wrap:wrap;gap:0.4rem;min-height:36px;align-items:center"></div>
+            </div>
+
+            <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <div style="font-family:var(--font-mono);font-size:0.67rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:0.45rem">Function Locals</div>
+              <div id="wat-locals-view" style="font-family:var(--font-mono);font-size:0.78rem;display:grid;gap:0.3rem"></div>
+            </div>
+          </div>
+        </div>
+        <div class="lab-caption">
+          Notice how every <code>i32.add</code> or <code>i32.mul</code> pops the exact operands it needs and pushes one typed result back—and at the final instruction, the single remaining stack value becomes the return value.
+        </div>
+      </div>
+    </div>
+
+    ${codeWell(
+      'Round-tripping WAT <-> WASM on the command line (WABT toolkit)',
+      `# Assemble human-readable .wat into a binary .wasm module
+wat2wasm sum_and_store.wat -o sum_and_store.wasm
+
+# Disassemble ANY .wasm binary back into readable .wat (even from Rust/C++!)
+wasm2wat renderer.wasm -o renderer.wat
+
+# Validate module types, stack balance & memory limits without running it
+wasm-validate sum_and_store.wasm`,
+      'sh'
+    )}
+
+    ${deepDive(
+      'Tables, br_table & indirect calls in WAT (how switch statements & v-tables work)',
+      `<p>Two advanced WAT instructions power compiled languages cleanly:</p>
+      <ul>
+        <li><strong><code>br_table $c0 $c1 $c2 $default</code></strong> — Pops an integer index and jumps directly to one of many enclosing blocks in O(1), compiling C/Rust <code>switch</code> / <code>match</code> expressions into jump tables!</li>
+        <li><strong><code>(table 4 funcref)</code> + <code>(elem (i32.const 0) $f0 $f1)</code> + <code>call_indirect</code></strong> — Stores function references in a safe integer-indexed table so languages can call dynamic function pointers or trait objects without raw code addresses.</li>
+      </ul>`
+    )}
+
+    <div class="prose">
+      <h2 class="section-heading">1.4 Linear Memory, Endianness &amp; Zero-Copy Views</h2>
       <p>
         WebAssembly has <strong>no direct access to the DOM, the browser heap, or JavaScript objects</strong>. Instead, it operates on a contiguous, bounds-checked byte array called <em>linear memory</em>, sized in <strong>64&nbsp;KiB pages</strong> (65,536 bytes). For a <code>480 × 300</code> RGBA framebuffer:
       </p>
@@ -371,7 +600,7 @@ ctx.putImageData(imageData, 0, 0);`,
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">1.4 Writing WebAssembly in Rust (The Real-World Workflow)</h2>
+      <h2 class="section-heading">1.5 Writing WebAssembly in Rust (The Real-World Workflow)</h2>
       <p>
         Let's be honest: <strong>nobody writes raw WebAssembly opcodes or WAT by hand in production.</strong> We built our 1,743-byte binary manually only so you could pop the hood and see every section, LEB128 length, and memory store. In real products—Figma, Photopea, DuckDB-Wasm, Rive, SQLite-in-the-browser—you write a high-level systems language like <strong>Rust</strong> (or C++/Zig) and let the compiler emit optimized WebAssembly for you.
       </p>
@@ -582,7 +811,7 @@ pub fn greet(name: &str) -> String {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">1.5 Worked Example: Encoding LEB128 &amp; Real-World Case Studies</h2>
+      <h2 class="section-heading">1.6 Worked Example: Encoding LEB128 &amp; Real-World Case Studies</h2>
       <p>
         In Lab 1B, every section length was compressed with <strong>Unsigned LEB128</strong> (7 data bits per byte; top bit <code>1</code> means "keep reading"). Let's encode the number <strong><code>624,485</code></strong> by hand:
       </p>
@@ -630,7 +859,7 @@ pub fn greet(name: &str) -> String {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">1.6 Control Flow, ABI Nuances &amp; Indirect Function Tables</h2>
+      <h2 class="section-heading">1.7 Control Flow, ABI Nuances &amp; Indirect Function Tables</h2>
       <p>
         Under the hood, WebAssembly intentionally forbids arbitrary <code>goto</code> jumps. Every branch must target an enclosing structured <strong><code>block</code></strong> (jumps forward to <code>end</code>), <strong><code>loop</code></strong> (jumps backward to loop start), or <strong><code>if</code></strong>. That guarantee prevents irreducible spaghetti control flow, enabling single-pass streaming validation and fast compiler register allocation.
       </p>
@@ -690,6 +919,19 @@ wasm-opt -Oz --strip-debug app.wasm -o app.opt.wasm
       ],
       1,
       'Every kilobyte of .wasm must be downloaded before use. opt-level = "z" prioritizes compact bytecode, and panic = "abort" eliminates heavy stack-unwinding tables.'
+    )}
+
+    ${quizHtml(
+      'wasm-q3',
+      'In WAT, what is the difference between branching with (br $label) to a (block $label ...) versus a (loop $label ...)?',
+      [
+        'There is no difference — both restart execution at the top of the label',
+        'Branching to a block jumps FORWARD to its end (break), while branching to a loop jumps BACKWARD to its start (continue)',
+        'Branching to a loop exits the entire WebAssembly module immediately',
+        'Blocks can only contain f64 math, while loops only allow i32 math',
+      ],
+      1,
+      'This is the #1 WAT gotcha: br $exit jumps past the end of a block (breaking out), whereas br $again jumps back to the top of a loop (next iteration).'
     )}
   `;
 }
@@ -969,6 +1211,198 @@ export async function mount(container, cleanup) {
       container.querySelector('#wasm-wat-panel').style.display = isHex ? 'none' : '';
     });
   });
+
+  // --- Lab 1C: Interactive WAT Operand Stack & Locals Stepper ---
+  const WAT_PROGS = {
+    add_scaled: {
+      file: 'add_scaled.wat',
+      flat: [
+        '(func $add_scaled (param $a i32) (param $b i32) (result i32)',
+        '  local.get $a',
+        '  local.get $b',
+        '  i32.add',
+        '  i32.const 4',
+        '  i32.mul',
+        ')',
+      ],
+      folded: [
+        '(func $add_scaled (param $a i32) (param $b i32) (result i32)',
+        '  (i32.mul',
+        '    (i32.add',
+        '      (local.get $a)',
+        '      (local.get $b))',
+        '    (i32.const 4))',
+        ')',
+      ],
+      steps: [
+        { lineFlat: 0, lineFolded: 0, stack: [], locals: { '$a': 3, '$b': 5 }, desc: 'Enter <code>$add_scaled(3, 5)</code>. Operand stack starts empty.' },
+        { lineFlat: 1, lineFolded: 3, stack: ['i32: 3'], locals: { '$a': 3, '$b': 5 }, desc: '<code>local.get $a</code> pushes <code>3</code> onto the stack.' },
+        { lineFlat: 2, lineFolded: 4, stack: ['i32: 3', 'i32: 5'], locals: { '$a': 3, '$b': 5 }, desc: '<code>local.get $b</code> pushes <code>5</code> onto the stack.' },
+        { lineFlat: 3, lineFolded: 2, stack: ['i32: 8'], locals: { '$a': 3, '$b': 5 }, desc: '<code>i32.add</code> pops <code>5</code> and <code>3</code>, pushes sum <code>8</code>.' },
+        { lineFlat: 4, lineFolded: 5, stack: ['i32: 8', 'i32: 4'], locals: { '$a': 3, '$b': 5 }, desc: '<code>i32.const 4</code> pushes constant <code>4</code>.' },
+        { lineFlat: 5, lineFolded: 1, stack: ['i32: 32'], locals: { '$a': 3, '$b': 5 }, desc: '<code>i32.mul</code> pops <code>4</code> and <code>8</code>, pushes <code>32</code>.' },
+        { lineFlat: 6, lineFolded: 6, stack: ['i32: 32 → RETURN'], locals: { '$a': 3, '$b': 5 }, desc: 'Function exits and returns the single remaining value: <strong>32</strong>!' },
+      ],
+    },
+    pixel_addr: {
+      file: 'pixel_addr.wat',
+      flat: [
+        '(func $pixel_addr (param $x i32) (param $y i32) (param $w i32) (result i32)',
+        '  local.get $y',
+        '  local.get $w',
+        '  i32.mul',
+        '  local.get $x',
+        '  i32.add',
+        '  i32.const 2',
+        '  i32.shl        ;; multiply by 4 (RGBA bytes per pixel)',
+        ')',
+      ],
+      folded: [
+        '(func $pixel_addr (param $x i32) (param $y i32) (param $w i32) (result i32)',
+        '  (i32.shl',
+        '    (i32.add',
+        '      (i32.mul (local.get $y) (local.get $w))',
+        '      (local.get $x))',
+        '    (i32.const 2))',
+        ')',
+      ],
+      steps: [
+        { lineFlat: 0, lineFolded: 0, stack: [], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: 'Compute byte offset of pixel <code>(12, 5)</code> in a 480px-wide RGBA framebuffer.' },
+        { lineFlat: 1, lineFolded: 3, stack: ['i32: 5'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: 'Push row index <code>$y = 5</code>.' },
+        { lineFlat: 2, lineFolded: 3, stack: ['i32: 5', 'i32: 480'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: 'Push row width <code>$w = 480</code>.' },
+        { lineFlat: 3, lineFolded: 3, stack: ['i32: 2400'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: '<code>i32.mul</code> computes starting pixel of row 5: <code>5 × 480 = 2400</code>.' },
+        { lineFlat: 4, lineFolded: 4, stack: ['i32: 2400', 'i32: 12'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: 'Push column index <code>$x = 12</code>.' },
+        { lineFlat: 5, lineFolded: 2, stack: ['i32: 2412'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: '<code>i32.add</code> gives linear pixel index <code>2412</code>.' },
+        { lineFlat: 6, lineFolded: 5, stack: ['i32: 2412', 'i32: 2'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: 'Push shift amount <code>2</code> (shifting left by 2 multiplies by <code>2² = 4</code>).' },
+        { lineFlat: 7, lineFolded: 1, stack: ['i32: 9648 → 0x25B0'], locals: { '$x': 12, '$y': 5, '$w': 480 }, desc: '<code>i32.shl</code> produces final linear-memory address <strong>9,648 (0x25B0)</strong>!' },
+      ],
+    },
+    loop_sum: {
+      file: 'loop_sum.wat',
+      flat: [
+        '(func $sum (param $n i32) (result i32)',
+        '  (local $acc i32)',
+        '  (block $exit',
+        '    (loop $again',
+        '      local.get $n',
+        '      i32.eqz          ;; is $n == 0?',
+        '      br_if $exit      ;; jump FORWARD out of block!',
+        '      local.get $acc   ;; acc = acc + n',
+        '      local.get $n',
+        '      i32.add',
+        '      local.set $acc',
+        '      local.get $n     ;; n = n - 1',
+        '      i32.const 1',
+        '      i32.sub',
+        '      local.set $n',
+        '      br $again        ;; jump BACKWARD to top of loop!',
+        '    )',
+        '  )',
+        '  local.get $acc',
+        ')',
+      ],
+      folded: [
+        '(func $sum (param $n i32) (result i32)',
+        '  (local $acc i32)',
+        '  (block $exit',
+        '    (loop $again',
+        '      (br_if $exit (i32.eqz (local.get $n)))',
+        '      (local.set $acc (i32.add (local.get $acc) (local.get $n)))',
+        '      (local.set $n (i32.sub (local.get $n) (i32.const 1)))',
+        '      (br $again)',
+        '    ))',
+        '  (local.get $acc)',
+        ')',
+      ],
+      steps: [
+        { lineFlat: 1, lineFolded: 1, stack: [], locals: { '$n': 3, '$acc': 0 }, desc: 'Enter <code>$sum(3)</code>. Declared local <code>$acc</code> is auto-initialized to <code>0</code>.' },
+        { lineFlat: 6, lineFolded: 4, stack: [], locals: { '$n': 3, '$acc': 0 }, desc: 'Iter 1: <code>$n = 3 ≠ 0</code>, so <code>br_if $exit</code> does NOT jump.' },
+        { lineFlat: 10, lineFolded: 5, stack: [], locals: { '$n': 3, '$acc': 3 }, desc: 'Iter 1: <code>$acc</code> becomes <code>0 + 3 = 3</code>.' },
+        { lineFlat: 14, lineFolded: 6, stack: [], locals: { '$n': 2, '$acc': 3 }, desc: 'Iter 1: <code>$n</code> decrements to <code>2</code>.' },
+        { lineFlat: 15, lineFolded: 7, stack: [], locals: { '$n': 2, '$acc': 3 }, desc: '<code>br $again</code> jumps BACKWARD to the top of <code>(loop $again)</code>.' },
+        { lineFlat: 10, lineFolded: 5, stack: [], locals: { '$n': 2, '$acc': 5 }, desc: 'Iter 2: <code>$n = 2 ≠ 0</code> → <code>$acc = 3 + 2 = 5</code>.' },
+        { lineFlat: 14, lineFolded: 6, stack: [], locals: { '$n': 1, '$acc': 5 }, desc: 'Iter 2: <code>$n</code> decrements to <code>1</code>; loops back.' },
+        { lineFlat: 10, lineFolded: 5, stack: [], locals: { '$n': 1, '$acc': 6 }, desc: 'Iter 3: <code>$n = 1 ≠ 0</code> → <code>$acc = 5 + 1 = 6</code>.' },
+        { lineFlat: 14, lineFolded: 6, stack: [], locals: { '$n': 0, '$acc': 6 }, desc: 'Iter 3: <code>$n</code> hits <code>0</code>; loops back one last time.' },
+        { lineFlat: 6, lineFolded: 4, stack: [], locals: { '$n': 0, '$acc': 6 }, desc: '<code>i32.eqz</code> returns <code>1</code>! <code>br_if $exit</code> jumps FORWARD past <code>block $exit</code>!' },
+        { lineFlat: 18, lineFolded: 9, stack: ['i32: 6 → RETURN'], locals: { '$n': 0, '$acc': 6 }, desc: '<code>local.get $acc</code> pushes <strong>6</strong> and returns it to JavaScript!' },
+      ],
+    },
+  };
+
+  let watProg = 'add_scaled';
+  let watSyn = 'flat';
+  let watStep = 0;
+
+  function renderWatStepper() {
+    const prog = WAT_PROGS[watProg];
+    const st = prog.steps[watStep];
+    const lines = watSyn === 'flat' ? prog.flat : prog.folded;
+    const activeLine = watSyn === 'flat' ? st.lineFlat : st.lineFolded;
+
+    container.querySelector('#wat-code-title').textContent = `${prog.file} (${watSyn})`;
+    container.querySelector('#wat-step-counter').textContent = `Step ${watStep + 1} / ${prog.steps.length}`;
+    container.querySelector('#wat-step-desc').innerHTML = `<strong>Step ${watStep + 1}:</strong> ${st.desc}`;
+
+    container.querySelector('#wat-code-view').innerHTML = lines
+      .map((line, idx) => {
+        const isAct = idx === activeLine;
+        const style = isAct
+          ? 'display:block;background:rgba(184,74,39,0.22);border-left:3px solid #d4623d;padding:0 0.5rem;margin:0 -0.5rem;border-radius:2px;'
+          : 'display:block;padding:0 0.5rem;margin:0 -0.5rem;';
+        return `<span style="${style}">${highlightCode(line, 'wat')}</span>`;
+      })
+      .join('');
+
+    const stackEl = container.querySelector('#wat-stack-view');
+    stackEl.innerHTML = st.stack.length
+      ? st.stack
+          .map(
+            (v) =>
+              `<span style="font-family:var(--font-mono);font-size:0.74rem;padding:0.28rem 0.55rem;background:var(--bg-surface);border:1px solid var(--accent-blue);color:var(--accent-blue);border-radius:4px;font-weight:600">${v}</span>`
+          )
+          .join('')
+      : `<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--ink-muted)">(empty)</span>`;
+
+    container.querySelector('#wat-locals-view').innerHTML = Object.entries(st.locals)
+      .map(
+        ([k, v]) =>
+          `<div style="display:flex;justify-content:space-between;padding:0.2rem 0;border-bottom:1px solid var(--border-light)"><span style="color:var(--accent-teal)">${k}</span><strong>${v}</strong></div>`
+      )
+      .join('');
+
+    container.querySelector('#wat-prev-btn').disabled = watStep === 0;
+    container.querySelector('#wat-next-btn').disabled = watStep === prog.steps.length - 1;
+  }
+
+  container.querySelectorAll('#wat-prog-group .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('#wat-prog-group .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      watProg = btn.dataset.prog;
+      watStep = 0;
+      renderWatStepper();
+    });
+  });
+  container.querySelectorAll('#wat-syntax-group .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('#wat-syntax-group .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      watSyn = btn.dataset.syn;
+      renderWatStepper();
+    });
+  });
+  container.querySelector('#wat-prev-btn').addEventListener('click', () => {
+    if (watStep > 0) { watStep--; renderWatStepper(); }
+  });
+  container.querySelector('#wat-next-btn').addEventListener('click', () => {
+    if (watStep < WAT_PROGS[watProg].steps.length - 1) { watStep++; renderWatStepper(); }
+  });
+  container.querySelector('#wat-reset-btn').addEventListener('click', () => {
+    watStep = 0;
+    renderWatStepper();
+  });
+  renderWatStepper();
 
   restartLoop();
   cleanup.add(() => {
