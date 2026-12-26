@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'pipeline',
-  num: '06',
+  num: '01',
   title: 'Event Loop & Frame Pipeline',
   subtitle: 'Microtasks, reflow thrashing & the 16.67 ms budget',
   cardDesc: 'Step through real Event Loop execution puzzles and trigger live GPU-composited vs. layout-thrashing animations on 120 DOM nodes.',
@@ -26,7 +26,7 @@ const EV_STEPS = [
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 06</span>
+      <span>Chapter 01</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">12 min read</span>
     </div>
@@ -46,7 +46,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">6.0 Starting from Basics: What Is the Event Loop?</h2>
+      <h2 class="section-heading first">1.0 Starting from Basics: What Is the Event Loop?</h2>
       <p>
         JavaScript only executes <strong>one function at a time</strong> on the <strong>Call Stack</strong>—a last-in, first-out list of active function calls. So how can a web page simultaneously wait for a network <code>fetch()</code>, listen for clicks, tick a timer, and repaint animations without getting stuck?
       </p>
@@ -59,7 +59,7 @@ export function render() {
         <li><strong>Macrotask / Task Queue (Standard lane):</strong> <code>setTimeout</code>, clicks, scroll, network responses—picks just <em>one</em> task per loop turn so the browser stays responsive.</li>
       </ol>
 
-      <h2 class="section-heading">6.1 Interactive Event Loop Stepper</h2>
+      <h2 class="section-heading">1.1 Interactive Event Loop Stepper</h2>
       <p>
         Step forward through a classic multi-queue JavaScript snippet. Pay close attention to what happens when a microtask queues <em>another</em> microtask: the engine keeps draining the microtask queue until it is completely empty, starving both rendering and <code>setTimeout(0)</code> until done.
       </p>
@@ -81,7 +81,7 @@ console.log("2: sync end");`,
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 6A · Runtime Queues</div>
+          <div class="lab-kicker">Lab 1A · Runtime Queues</div>
           <div class="lab-title">Step-by-Step Event Loop Visualizer</div>
         </div>
         <div style="display:flex;gap:0.45rem">
@@ -106,7 +106,7 @@ console.log("2: sync end");`,
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">6.2 Compositor-Only Motion vs. Layout Thrashing</h2>
+      <h2 class="section-heading">1.2 Compositor-Only Motion vs. Layout Thrashing</h2>
       <p>
         Not all CSS properties cost the same to animate. Compare three live animation strategies driving <strong>120 DOM boxes</strong> simultaneously:
       </p>
@@ -120,7 +120,7 @@ console.log("2: sync end");`,
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 6B · Real DOM Stress Test</div>
+          <div class="lab-kicker">Lab 1B · Real DOM Stress Test</div>
           <div class="lab-title">Compositor vs. Layout vs. Forced Reflow Arena</div>
         </div>
         <div class="seg-group" id="thrash-mode-group">
@@ -157,7 +157,7 @@ console.log("2: sync end");`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">6.3 Concrete Frame Budgets &amp; Fixing Layout Thrashing</h2>
+      <h2 class="section-heading">1.3 Concrete Frame Budgets &amp; Fixing Layout Thrashing</h2>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -205,7 +205,7 @@ cards.forEach((el, i) => {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">6.4 Core Web Vitals, Containment &amp; Compositor Layer Traps</h2>
+      <h2 class="section-heading">1.4 Core Web Vitals, Containment &amp; Compositor Layer Traps</h2>
       <ul>
         <li><strong>INP (Interaction to Next Paint):</strong> Measures how fast a click or keystroke visibly paints its next frame (good: <strong>&lt; 200&nbsp;ms</strong>). Long synchronous JS tasks (&gt; 50&nbsp;ms) block input handling directly—break them up with <code>scheduler.yield()</code> or move crunching to a Web Worker.</li>
         <li><strong>CLS (Cumulative Layout Shift):</strong> Happens when images, fonts, or ads load late without reserved <code>aspect-ratio</code> / <code>width</code> + <code>height</code>, triggering surprise Layout passes that shove reading text downward.</li>
@@ -231,7 +231,7 @@ cards.forEach((el, i) => {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 6A: Event Loop Stepper ---
+  // --- Lab 1A: Event Loop Stepper ---
   let stepIdx = 0;
   function renderEv() {
     const s = EV_STEPS[stepIdx];
@@ -250,7 +250,7 @@ export function mount(container, cleanup) {
   container.querySelector('#ev-reset-btn').addEventListener('click', () => { stepIdx = 0; renderEv(); });
   renderEv();
 
-  // --- Lab 6B: DOM Thrash Arena ---
+  // --- Lab 1B: DOM Thrash Arena ---
   const arena = container.querySelector('#thrash-arena');
   const graph = container.querySelector('#thrash-graph');
   const BOXES = 120;

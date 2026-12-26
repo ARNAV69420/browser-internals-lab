@@ -4,19 +4,22 @@ An interactive, first-principles engineering handbook teaching the low-level eng
 
 ## Handbook Chapters & Interactive Labs
 
-| Ch | Topic | Live Labs Included |
+| Ch | Topic | Live Labs & Highlights |
 |---:|---|---|
-| **01** | **WebAssembly & Linear Memory** | Starts from basics (stack machines, typing), real 1,743-byte `.wasm` framebuffer renderer (Mandelbrot, Plasma, Wave Tank), WASM vs. JS benchmark, hex dissector, memory probe, **plus real Rust → WASM crate (`rust-wasm/`)** |
-| **02** | **Canvas 2D & Pixel Pipelines** | 2D affine matrix & multiplication order studio, winding rules (`nonzero` vs `evenodd`), Porter-Duff blend modes, live 3×3 `ImageData` convolution studio |
-| **03** | **WebGL, GPU Pipelines & GLSL** | Live editable WebGL fragment shader lab (3D raymarched SDFs, warped fBM, Voronoi, caustics), draggable barycentric rasterizer, 3D MVP matrix visualizer |
-| **04** | **Web Workers & Concurrency** | Main-thread freeze vs. real multi-worker OS thread pool, Structured Clone vs. Transferable latency benchmark, race condition vs. `Atomics.add()` simulator |
-| **05** | **Web Audio API & Real-Time DSP** | Live Biquad filter synthesizer with real-time oscilloscope & FFT spectrum, interactive Nyquist sampling & aliasing visualizer |
-| **06** | **Event Loop & Frame Pipeline** | Step-by-step Call Stack / Microtask / rAF / Task Queue stepper, live 120-element compositor vs. layout vs. forced synchronous reflow arena |
-| **07** | **Procedural Noise & Spatial Math** | First-principles lattice noise, multi-octave fBM heightfield with domain warping, Marching Squares contour isolines, 1D octave slice, and biome/ridge recipes |
-| **08** | **GPU-Accelerated UI & GPUI** | Zed’s GPUI hybrid 3-phase frame pipeline, Rust `Render` trait example, live SDF rounded-card/border/shadow shader lab, and Glyph Atlas draw-call batching visualizer |
-| **09** | **WebGPU & Compute Shaders** | Command buffers & WGSL vs. WebGL, interactive workgroup dispatch tiling visualizer, live parallel flow-field particle simulation, and WebLLM context |
-| **10** | **Local-First Sync & CRDTs** | Offline sync laws, interactive two-peer PN-Counter CRDT merge sandbox vs. naive Last-Write-Wins, and OPFS / IndexedDB storage overview |
-| **11** | **WebSockets, SSE & WebTransport** | RFC 6455 binary frame encoder (FIN, Opcode, XOR mask), SSE/WebRTC/QUIC comparison, and live TCP vs. QUIC head-of-line blocking simulator |
+| **01** | **Event Loop & Frame Pipeline** | Call Stack / Microtask / rAF / Task Queue stepper, live 120-element compositor vs. layout vs. forced reflow arena, INP/CLS |
+| **02** | **Web Workers & Concurrency** | Main-thread freeze vs. real multi-worker OS thread pool, Clone vs. Transferable benchmark, `Atomics.add()`, lock-free SPSC ring buffer |
+| **03** | **WebAssembly, WAT & Rust** | Real 1,743-byte `.wasm` renderer, hex dissector, **full WAT guide + interactive stack stepper**, Rust companion crate (`rust-wasm/`) |
+| **04** | **Canvas 2D & Pixel Pipelines** | 2D affine matrix studio, winding rules, Porter-Duff blend modes, live 3×3 `ImageData` convolution, `OffscreenCanvas` |
+| **05** | **WebGL, GPU Pipelines & GLSL** | Live editable GLSL shader lab (3D raymarched SDFs, warped fBM, Voronoi, caustics), draggable barycentric rasterizer, 3D MVP cube |
+| **06** | **WebGPU & Compute Shaders** | Command buffers & WGSL vs. WebGL, interactive workgroup dispatch tiling visualizer, live parallel flow-field particle simulation |
+| **07** | **GPU-Accelerated UI & GPUI** | Zed’s GPUI hybrid 3-phase frame, Rust `Render` trait example, live SDF rounded-card/shadow shader lab, Glyph Atlas batching |
+| **08** | **Procedural Noise & Spatial Math** | Quintic lattice noise, fBM heightfield with domain warping, Marching Squares contours, 1D octave slice, biome/ridge recipes |
+| **09** | **Web Audio API & Real-Time DSP** | Live Biquad filter synth with oscilloscope & FFT spectrum, Nyquist sampling & aliasing visualizer, `AudioWorklet` |
+| **10** | **Browser Storage & OPFS** | Cookies, `localStorage`, `sessionStorage`, Cache API, `IndexedDB`, **OPFS**, live quota telemetry & API benchmark, decision finder |
+| **11** | **Local-First Sync & CRDTs** | Offline merge laws, two-peer PN-Counter CRDT sandbox vs. naive Last-Write-Wins, vector clocks & delta CRDTs |
+| **12** | **WebSockets, SSE & WebTransport** | RFC 6455 binary frame encoder, SSE/WebRTC/QUIC comparison, live TCP vs. QUIC head-of-line blocking simulator |
+
+Features **Dark Mode** (persisted via `localStorage`, respecting `prefers-color-scheme`), **Reset Progress** (two-click confirmation clearing `bil_visited_chapters` & `bil_quizzes`), full **mobile responsiveness**, and **touch-drag canvases**.
 
 ## Local Development
 

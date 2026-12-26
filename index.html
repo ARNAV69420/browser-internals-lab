@@ -3,11 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Browser Internals Handbook — WASM, Rust, WebGL, WebGPU, GPUI, CRDTs &amp; WebSockets</title>
+    <title>The Browser Internals Handbook — 12 Interactive Chapters</title>
     <meta
       name="description"
-      content="An interactive, first-principles engineering handbook covering WebAssembly and Rust, Canvas 2D, WebGL GLSL shaders, Web Workers, Web Audio DSP, the frame pipeline, procedural noise, Zed's GPUI, WebGPU compute shaders, local-first CRDTs, and WebSockets/WebTransport."
+      content="An interactive, first-principles engineering handbook covering the Event Loop, Web Workers, WebAssembly/WAT/Rust, Canvas 2D, WebGL, WebGPU, GPUI, Procedural Noise, Web Audio DSP, Browser Storage & OPFS, CRDTs, and WebSockets/WebTransport."
     />
+    <script>
+      try {
+        var t = localStorage.getItem('bil_theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

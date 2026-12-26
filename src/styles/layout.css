@@ -20,6 +20,63 @@
   border-bottom: 1px solid var(--border-light);
 }
 
+[data-theme="dark"] .mobile-bar {
+  background: rgba(22, 24, 28, 0.94);
+}
+
+.reset-progress-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(128, 128, 128, 0.4);
+  transition: color 140ms var(--ease);
+}
+
+.reset-progress-btn:hover {
+  color: var(--accent-vermilion);
+}
+
+.reset-progress-btn.confirm {
+  color: var(--accent-vermilion);
+  font-weight: 600;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.theme-btn:hover {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .theme-btn {
+  color: var(--ink-primary);
+}
+
+.mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
 .mobile-brand {
   display: flex;
   align-items: center;

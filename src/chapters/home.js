@@ -29,19 +29,19 @@ export function render(chapters) {
   return `
     <div class="hero-grid">
       <div>
-        <div class="hero-eyebrow">Interactive Engineering Handbook · 11 Chapters</div>
+        <div class="hero-eyebrow">Interactive Engineering Handbook · 12 Chapters</div>
         <h1 class="hero-title">The Browser Internals Handbook</h1>
         <p class="hero-desc">
-          A first-principles handbook covering the engines powering modern software:
-          <strong>WebAssembly &amp; Rust</strong>, <strong>Canvas 2D</strong>,
-          <strong>WebGL</strong>, <strong>Web Workers</strong>,
-          <strong>Web Audio DSP</strong>, <strong>Zed’s GPUI</strong>,
-          <strong>WebGPU compute</strong>, <strong>local-first CRDTs</strong>, and
-          <strong>WebSockets / WebTransport</strong>. Clear mental models, worked examples, and live labs.
+          A first-principles handbook moving chronologically through the modern web stack:
+          <strong>Event Loop</strong>, <strong>Workers</strong>, <strong>WebAssembly &amp; Rust</strong>,
+          <strong>Canvas 2D</strong>, <strong>WebGL</strong>, <strong>WebGPU</strong>,
+          <strong>GPUI</strong>, <strong>Procedural Math</strong>, <strong>Web Audio</strong>,
+          <strong>Browser Storage &amp; OPFS</strong>, <strong>CRDTs</strong>, and
+          <strong>WebSockets / WebTransport</strong>.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-primary" data-nav="wasm">Start Chapter 01 — WebAssembly</button>
-          <button class="btn" data-nav="gpui">Explore Ch 08 — GPUI</button>
+          <button class="btn btn-primary" data-nav="pipeline">Start Ch 01 — Event Loop</button>
+          <button class="btn" data-nav="storage">Explore Ch 10 — Storage &amp; OPFS</button>
         </div>
       </div>
 
@@ -56,43 +56,43 @@ export function render(chapters) {
 
     <div class="stack-atlas">
       <div class="chapter-kicker">Interactive Architecture Atlas</div>
-      <h2 class="section-heading first">From Source Code to Screen Photons</h2>
+      <h2 class="section-heading first">From Execution Loop to Real-Time Network</h2>
       <p class="prose" style="color:var(--ink-secondary);margin-bottom:1.1rem">
-        A single web frame crosses multiple isolated execution domains—from the JavaScript event loop and OS worker threads to sandboxed WASM byte arrays and massively parallel GPU fragment shaders. Click any layer below to inspect it up close.
+        The handbook follows the exact path of a modern application: scheduling work on the CPU, offloading threads &amp; WASM, rendering pixels on CPU/GPU, persisting bytes to disk, syncing offline peers, and streaming across the wire.
       </p>
 
       <div class="stack-diagram">
         <div class="stack-layer" data-nav="pipeline">
-          <div class="stack-tier">Orchestration</div>
+          <div class="stack-tier">Scheduling</div>
           <div class="stack-info">
             <strong>Event Loop, Tasks, Microtasks &amp; Frame Pipeline</strong>
             <span>16.67 ms budget · Style → Layout → Paint → Composite</span>
           </div>
-          <div class="stack-go">Ch 06 →</div>
+          <div class="stack-go">Ch 01 →</div>
         </div>
         <div class="stack-layer" data-nav="workers">
           <div class="stack-tier">Concurrency</div>
           <div class="stack-info">
             <strong>Web Workers, Transferables &amp; SharedArrayBuffer</strong>
-            <span>True OS threads · Zero-copy ownership · Atomics RMW</span>
+            <span>OS threads · Lock-free ring buffers · Atomics RMW</span>
           </div>
-          <div class="stack-go">Ch 04 →</div>
+          <div class="stack-go">Ch 02 →</div>
         </div>
         <div class="stack-layer" data-nav="wasm">
           <div class="stack-tier">Native Speed</div>
           <div class="stack-info">
-            <strong>WebAssembly Stack Machine &amp; Linear Memory</strong>
-            <span>1,743-byte live .wasm binary · f64 math · Zero-copy framebuffer</span>
+            <strong>WebAssembly, WAT Syntax &amp; Rust Compilation</strong>
+            <span>Live .wasm binary · Interactive WAT stepper · Rust crate</span>
           </div>
-          <div class="stack-go">Ch 01 →</div>
+          <div class="stack-go">Ch 03 →</div>
         </div>
         <div class="stack-layer" data-nav="canvas">
           <div class="stack-tier">CPU 2D Raster</div>
           <div class="stack-info">
             <strong>Canvas 2D, Affine Matrices &amp; ImageData Pipelines</strong>
-            <span>DPR scaling · Winding rules · Porter-Duff · Packed u32 writes</span>
+            <span>DPR scaling · Winding rules · Porter-Duff · Convolution</span>
           </div>
-          <div class="stack-go">Ch 02 →</div>
+          <div class="stack-go">Ch 04 →</div>
         </div>
         <div class="stack-layer" data-nav="webgl">
           <div class="stack-tier">GPU Parallel</div>
@@ -100,7 +100,31 @@ export function render(chapters) {
             <strong>WebGL Pipeline, Barycentrics &amp; Editable GLSL Shaders</strong>
             <span>MVP matrices · Fragment shaders · 3D raymarched SDFs</span>
           </div>
-          <div class="stack-go">Ch 03 →</div>
+          <div class="stack-go">Ch 05 →</div>
+        </div>
+        <div class="stack-layer" data-nav="webgpu">
+          <div class="stack-tier">Compute GPU</div>
+          <div class="stack-info">
+            <strong>WebGPU, WGSL &amp; Parallel Compute Shaders</strong>
+            <span>Command buffers · Workgroup tiling · Flow-field &amp; WebLLM</span>
+          </div>
+          <div class="stack-go">Ch 06 →</div>
+        </div>
+        <div class="stack-layer" data-nav="gpui">
+          <div class="stack-tier">GPU UI Engine</div>
+          <div class="stack-info">
+            <strong>GPU-Accelerated UI &amp; Zed’s GPUI Architecture</strong>
+            <span>Hybrid 3-phase frame · SDF quads · Glyph atlas batching</span>
+          </div>
+          <div class="stack-go">Ch 07 →</div>
+        </div>
+        <div class="stack-layer" data-nav="procedural">
+          <div class="stack-tier">Spatial Math</div>
+          <div class="stack-info">
+            <strong>Gradient Noise, fBM, Domain Warping &amp; Marching Squares</strong>
+            <span>Quintic fades · Terrain octaves · Topographic isolines</span>
+          </div>
+          <div class="stack-go">Ch 08 →</div>
         </div>
         <div class="stack-layer" data-nav="audio">
           <div class="stack-tier">Real-Time DSP</div>
@@ -108,53 +132,37 @@ export function render(chapters) {
             <strong>Web Audio Graph, FFT Spectrum &amp; Nyquist Sampling</strong>
             <span>128-sample quantum · Biquad filters · Aliasing visualizer</span>
           </div>
-          <div class="stack-go">Ch 05 →</div>
-        </div>
-        <div class="stack-layer" data-nav="procedural">
-          <div class="stack-tier">Spatial Math</div>
-          <div class="stack-info">
-            <strong>Gradient Noise, fBM, Domain Warping &amp; Marching Squares</strong>
-            <span>Quintic fades · Multi-octave terrain · Topographic isolines</span>
-          </div>
-          <div class="stack-go">Ch 07 →</div>
-        </div>
-        <div class="stack-layer" data-nav="gpui">
-          <div class="stack-tier">GPU UI Engine</div>
-          <div class="stack-info">
-            <strong>GPU-Accelerated UI &amp; Zed’s GPUI Architecture</strong>
-            <span>Hybrid 3-phase frame · SDF rounded quads · Glyph atlas batching</span>
-          </div>
-          <div class="stack-go">Ch 08 →</div>
-        </div>
-        <div class="stack-layer" data-nav="webgpu">
-          <div class="stack-tier">Compute GPU</div>
-          <div class="stack-info">
-            <strong>WebGPU, WGSL &amp; Parallel Compute Shaders</strong>
-            <span>Command buffers · Workgroup tiling · Flow-field &amp; WebLLM math</span>
-          </div>
           <div class="stack-go">Ch 09 →</div>
+        </div>
+        <div class="stack-layer" data-nav="storage">
+          <div class="stack-tier">Persistence</div>
+          <div class="stack-info">
+            <strong>Browser Storage, IndexedDB, Cache API &amp; OPFS</strong>
+            <span>Live quota telemetry · Sync Worker handles · SQLite-Wasm</span>
+          </div>
+          <div class="stack-go">Ch 10 →</div>
         </div>
         <div class="stack-layer" data-nav="crdt">
           <div class="stack-tier">Local-First</div>
           <div class="stack-info">
-            <strong>Local-First Sync, OPFS &amp; CRDTs</strong>
-            <span>PN-Counters · Offline merge laws · Strong eventual consistency</span>
+            <strong>Local-First Sync &amp; CRDTs</strong>
+            <span>PN-Counters · Offline merge laws · Vector clocks</span>
           </div>
-          <div class="stack-go">Ch 10 →</div>
+          <div class="stack-go">Ch 11 →</div>
         </div>
         <div class="stack-layer" data-nav="websockets">
           <div class="stack-tier">Real-Time Net</div>
           <div class="stack-info">
             <strong>WebSockets, SSE &amp; WebTransport (HTTP/3 QUIC)</strong>
-            <span>RFC 6455 frame encoder · Masked bytes · TCP vs. QUIC loss sim</span>
+            <span>RFC 6455 frame encoder · Masked bytes · TCP vs. QUIC</span>
           </div>
-          <div class="stack-go">Ch 11 →</div>
+          <div class="stack-go">Ch 12 →</div>
         </div>
       </div>
     </div>
 
     <div class="chapter-kicker">Handbook Contents</div>
-    <h2 class="section-heading first">Eleven Deep-Dive Chapters</h2>
+    <h2 class="section-heading first">Twelve Deep-Dive Chapters</h2>
     <div class="curriculum-grid">
       ${cards}
     </div>

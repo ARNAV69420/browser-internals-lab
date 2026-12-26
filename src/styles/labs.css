@@ -43,6 +43,34 @@
   border-color: #2f2d28;
 }
 
+[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  background: #d8d2c5;
+  border-color: #d8d2c5;
+}
+
+[data-theme="dark"] .diagram-card {
+  background: #f2efe9;
+}
+
+[data-theme="dark"] .diagram-card .diagram-caption {
+  color: #5b564d;
+}
+
+[data-theme="dark"] input[type="range"]::-webkit-slider-thumb {
+  background: var(--ink-primary);
+  border-color: var(--bg-page);
+}
+
+[data-theme="dark"] input[type="range"]::-moz-range-thumb {
+  background: var(--ink-primary);
+  border-color: var(--bg-page);
+}
+
+[data-theme="dark"] .brand-mark {
+  background: #0d0f12;
+  border: 1px solid var(--border);
+}
+
 .btn-blue {
   background: var(--accent-blue);
   color: #fff;

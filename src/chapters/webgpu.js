@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'webgpu',
-  num: '09',
+  num: '06',
   title: 'WebGPU & Compute Shaders',
   subtitle: 'WGSL, workgroups, GPGPU & browser AI',
   cardDesc: 'Move beyond WebGL with explicit command buffers, WGSL compute shaders, interactive workgroup dispatch visualization, and a live flow-field particle simulation.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 09</span>
+      <span>Chapter 06</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">14 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">9.0 Starting from Basics: What Changed from WebGL to WebGPU?</h2>
+      <h2 class="section-heading first">6.0 Starting from Basics: What Changed from WebGL to WebGPU?</h2>
       <p>
         In WebGL, drawing a triangle feels like flipping dozens of invisible switches on a wall (<em>"bind texture slot 0, enable depth test, pick shader program, bind vertex buffer…"</em>). Because any switch can change before <code>drawArrays()</code>, the browser driver must re-validate the entire configuration constantly on the CPU.
       </p>
@@ -77,7 +77,7 @@ export function render() {
         </table>
       </div>
 
-      <h2 class="section-heading">9.1 Workgroups &amp; Dispatch Grid Math</h2>
+      <h2 class="section-heading">6.1 Workgroups &amp; Dispatch Grid Math</h2>
       <p>
         Suppose you want to simulate <strong>500,000 particles</strong> every frame. In JavaScript, a single <code>for</code> loop updates them one by one. In a WebGPU compute shader, you tell the GPU: <em>"Run this function once per particle in parallel!"</em>
       </p>
@@ -89,7 +89,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 9A · Compute Dispatch Explorer</div>
+          <div class="lab-kicker">Lab 6A · Compute Dispatch Explorer</div>
           <div class="lab-title">Workgroup Tiling &amp; Invocation Guard Visualizer</div>
         </div>
         <div id="wgpu-support-badge" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-blue)">Checking navigator.gpu…</div>
@@ -134,7 +134,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">9.2 Live Parallel Flow-Field Particle Compute Sim</h2>
+      <h2 class="section-heading">6.2 Live Parallel Flow-Field Particle Compute Sim</h2>
       <p>
         Every frame below simulates thousands of independent particles advecting through a continuous curl-like vector field—the exact structure of a <code>@compute</code> storage-buffer kernel updating <code>Particle.pos</code> and <code>Particle.vel</code> in parallel. Drag across the viewport to drop a gravity/vortex attractor!
       </p>
@@ -143,7 +143,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 9B · GPGPU Kernel Structure</div>
+          <div class="lab-kicker">Lab 6B · GPGPU Kernel Structure</div>
           <div class="lab-title">Parallel Particle Flow-Field (Interactive Vortex)</div>
         </div>
         <div class="seg-group" id="wgpu-force-group">
@@ -221,7 +221,7 @@ device.queue.submit([encoder.finish()]);`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">9.3 WGSL Alignment Traps, Staging Readback &amp; Error Scopes</h2>
+      <h2 class="section-heading">6.3 WGSL Alignment Traps, Staging Readback &amp; Error Scopes</h2>
       <p>
         The single most frustrating bug when learning WebGPU is silent garbage data caused by <strong>GPU struct alignment rules</strong>. Unlike tightly packed JS arrays, WGSL enforces strict hardware byte alignments:
       </p>
@@ -317,7 +317,7 @@ export function mount(container, cleanup) {
     }
   }
 
-  // --- Lab 9A: Workgroup Dispatch Grid ---
+  // --- Lab 6A: Workgroup Dispatch Grid ---
   const gCanvas = container.querySelector('#wgpu-grid-canvas');
   function drawGrid() {
     const N = Number(container.querySelector('#wgpu-n').value);
@@ -369,7 +369,7 @@ export function mount(container, cleanup) {
   container.querySelector('#wgpu-wg').addEventListener('change', drawGrid);
   drawGrid();
 
-  // --- Lab 9B: Flow-Field Particle Compute Sim ---
+  // --- Lab 6B: Flow-Field Particle Compute Sim ---
   const pCanvas = container.querySelector('#wgpu-part-canvas');
   const PW = 680, PH = 250;
   let forceMode = 'curl';
