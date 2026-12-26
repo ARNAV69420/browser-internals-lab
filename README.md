@@ -6,7 +6,7 @@ An interactive, visually rich technical monograph teaching the low-level engines
 
 | Ch | Topic | Live Labs Included |
 |---:|---|---|
-| **01** | **WebAssembly & Linear Memory** | Real 1,743-byte hand-assembled `.wasm` framebuffer renderer (Mandelbrot, Plasma, Wave Tank), WASM vs. JS benchmark, interactive hex section dissector, live byte-level memory probe |
+| **01** | **WebAssembly & Linear Memory** | Starts from basics (stack machines, typing), real 1,743-byte `.wasm` framebuffer renderer (Mandelbrot, Plasma, Wave Tank), WASM vs. JS benchmark, hex dissector, memory probe, **plus real Rust → WASM crate (`rust-wasm/`)** |
 | **02** | **Canvas 2D & Pixel Pipelines** | 2D affine matrix & multiplication order studio, winding rules (`nonzero` vs `evenodd`), Porter-Duff blend modes, live 3×3 `ImageData` convolution studio |
 | **03** | **WebGL, GPU Pipelines & GLSL** | Live editable WebGL fragment shader lab (3D raymarched SDFs, warped fBM, Voronoi, caustics), draggable barycentric rasterizer, 3D MVP matrix visualizer |
 | **04** | **Web Workers & Concurrency** | Main-thread freeze vs. real multi-worker OS thread pool, Structured Clone vs. Transferable latency benchmark, race condition vs. `Atomics.add()` simulator |
@@ -28,9 +28,10 @@ npm run build
 npm run preview
 ```
 
-## Hand-Assembled WebAssembly (`scripts/build-wasm.mjs`)
+## WebAssembly: Hand-Assembled (`scripts/`) vs. Real Rust (`rust-wasm/`)
 
-Instead of requiring Emscripten or Rust, `scripts/build-wasm.mjs` encodes a genuine, V8-validated WebAssembly binary (`public/wasm/renderer.wasm`) directly from typed opcodes and LEB128 encoders, recording exact byte offsets for every section so Chapter 01 can dissect the live running module byte-for-byte.
+- **`scripts/build-wasm.mjs`** encodes a tiny, V8-validated `.wasm` binary directly from opcodes & LEB128 encoders with zero toolchain overhead so CI builds in <1 second and Chapter 01 can inspect every real byte.
+- **`rust-wasm/`** contains the real, idiomatic **Rust** companion crate (`Cargo.toml` + `src/lib.rs`, unit-tested via `rustc --test`) showing how production web apps compile Rust to WebAssembly via `cargo build --target wasm32-unknown-unknown --release` or `wasm-pack`.
 
 ## Hosting
 

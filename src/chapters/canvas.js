@@ -33,7 +33,26 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">2.1 Affine Transformation Matrices</h2>
+      <h2 class="section-heading first">2.0 Starting from Basics: Pixels, Paint &amp; Immediate Mode</h2>
+      <p>
+        At the hardware level, your monitor is just a giant rectangular grid of tiny colored dots (<strong>pixels</strong>). Every pixel holds four numbers between <code>0</code> and <code>255</code>: Red, Green, Blue, and Alpha (transparency). So a modest <code>500 × 300</code> canvas is really a flat grid of <code>150,000</code> dots—taking <code>600,000</code> bytes of RAM.
+      </p>
+      <p>
+        There are two fundamentally different ways a browser can draw onto that grid:
+      </p>
+      <ul>
+        <li><strong>Retained mode (HTML / SVG):</strong> You build a tree of objects (<code>&lt;circle&gt;</code>, <code>&lt;div&gt;</code>). The browser remembers every object, checks mouse clicks against them, and automatically repaints whenever you change an attribute. Great for UI and clickable charts—slow when animating 20,000 particles.</li>
+        <li><strong>Immediate mode (Canvas 2D):</strong> Like painting onto wet plaster with a brush. Calling <code>ctx.fillRect(10, 10, 50, 50)</code> stamps pixels into the bitmap and <em>immediately forgets the rectangle existed</em>. To animate it moving right, you erase the whole canvas and repaint it at <code>x = 12</code> on the next frame.</li>
+      </ul>
+      <h3 class="sub-heading">The Save/Restore State Machine</h3>
+      <p>
+        Even though Canvas forgets shapes, it <em>does</em> remember your current brush settings: fill color, stroke width, blend mode, clip mask, and coordinate transform. Calling <code>ctx.save()</code> pushes a snapshot of those settings onto a stack; <code>ctx.restore()</code> pops it right back—just like putting down a stencil when you finish drawing a wheel.
+      </p>
+
+      <h2 class="section-heading">2.1 Affine Transformation Matrices</h2>
+      <p>
+        Normally, the origin <code>(0, 0)</code> is the top-left corner of the canvas, with <code>+x</code> pointing right and <code>+y</code> pointing <strong>down</strong>. Instead of manually adding offsets and calling <code>Math.sin/cos</code> on every corner of a rotated car, Canvas lets you <em>move the entire piece of graph paper</em> underneath your pen!
+      </p>
       <p>
         Every call to <code>ctx.translate()</code>, <code>ctx.rotate()</code>, <code>ctx.scale()</code>, or <code>ctx.transform(a, b, c, d, e, f)</code> post-multiplies the canvas's Current Transformation Matrix (CTM). Using homogeneous coordinates <code>[x, y, 1]ᵀ</code> lets translation sit inside the same 3×3 matrix as rotation, scale, and shear:
       </p>
@@ -41,6 +60,9 @@ export function render() {
         <span>x′ = a·x + c·y + e &nbsp;&nbsp;|&nbsp;&nbsp; y′ = b·x + d·y + f</span>
         <span class="formula-note">Column-basis interpretation: î = (a, b), ĵ = (c, d)</span>
       </div>
+      <p>
+        <strong>Intuitive reading:</strong> The first column <code>(a, b)</code> tells you where the unit X arrow <strong>î = (1, 0)</strong> lands after transformation; the second column <code>(c, d)</code> tells you where the unit Y arrow <strong>ĵ = (0, 1)</strong> lands; and <code>(e, f)</code> is where the origin <code>(0, 0)</code> moves!
+      </p>
       <p>
         Crucially, <strong>matrix multiplication is not commutative</strong>: scaling then rotating shears differently than rotating then scaling, and translating before rotating orbits around the origin instead of spinning in place. Drag the controls below and flip the multiplication order to see the entire coordinate grid warp in real time.
       </p>
@@ -179,8 +201,15 @@ export function render() {
     <div class="prose">
       <h2 class="section-heading">2.3 ImageData Convolution Kernels &amp; DPR Scaling</h2>
       <p>
-        With <code>ctx.getImageData()</code>, Canvas hands you a flat array of RGBA pixels you can transform directly on the CPU—including <strong>3×3 spatial convolution kernels</strong> used in image sharpening, edge detection (Sobel), blurs, and embossing. Each output pixel computes a weighted sum over its 3×3 neighborhood:
+        With <code>ctx.getImageData()</code>, Canvas hands you a flat array of RGBA pixels you can transform directly on the CPU—including <strong>3×3 spatial convolution kernels</strong> used in Photoshop filters, Instagram blurs, sharpening, and computer-vision edge detection.
       </p>
+      <p>
+        Picture sliding a tiny 3×3 transparent stencil over every pixel in the image. Multiply each of the 9 underlying pixels by the weight printed in that stencil box, add all 9 results together, and write the answer to the center pixel! Two handy rules of thumb:
+      </p>
+      <ul>
+        <li><strong>Weights sum to 1</strong> (e.g., Sharpen, Box Blur): overall image brightness stays identical.</li>
+        <li><strong>Weights sum to 0</strong> (e.g., Edge Detection): flat solid colors cancel out to pure black, leaving <em>only</em> sharp transitions bright white!</li>
+      </ul>
       <div class="formula-block">
         <span>O(x, y) = ∑ᵢ₌₋₁¹ ∑ⱼ₌₋₁¹ K[i, j] · I(x + j, y + i)</span>
         <span class="formula-note">9 multiplies + 8 adds per channel per pixel</span>

@@ -33,7 +33,20 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">7.1 Topographic fBM, Domain Warping &amp; Marching Squares</h2>
+      <h2 class="section-heading first">7.0 Starting from Basics: Making Randomness Look Natural</h2>
+      <p>
+        If you pick a random brightness for every pixel using <code>Math.random()</code>, you get harsh TV static—neighboring pixels have zero relationship with each other. Real mountains, clouds, and coastlines have <strong>spatial coherence</strong>: if you are standing on a high mountain peak, taking one step east almost always keeps you high up!
+      </p>
+      <p>
+        <strong>Value / Perlin Noise</strong> solves this in three easy steps:
+      </p>
+      <ol>
+        <li>Lay down a coarse checkerboard grid and pick a deterministic random height (or slope vector) at each grid corner using a hash function of <code>(x, y, seed)</code>.</li>
+        <li>For any pixel inside a square cell, smoothly blend between its 4 corner values using a gentle S-curve (<strong>Perlin's quintic fade</strong>) so you can't see boxy grid seams.</li>
+        <li><strong>Layer multiple copies (Octaves):</strong> one blurry wave builds big continents; add a second wave at <em>2× frequency and ½ height</em> for hills; add a third at <em>4× frequency and ¼ height</em> for boulders and ridges! That sum is <strong>Fractal Brownian Motion (fBM)</strong>.</li>
+      </ol>
+
+      <h2 class="section-heading">7.1 Topographic fBM, Domain Warping &amp; Marching Squares</h2>
       <p>
         Slide <strong>Octaves</strong> from 1 to 6 and watch rolling hills sharpen into craggy ridges. Enable <strong>Domain Warp</strong> to distort the input coordinates using a second fBM field—immediately turning gentle bumps into swirling marble veins and ocean currents. Toggle <strong>Contour Isolines</strong> to overlay live <strong>Marching Squares</strong> elevation bands directly on top of the scalar heightfield.
       </p>

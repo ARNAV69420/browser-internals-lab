@@ -37,6 +37,14 @@ export function highlightCode(code, lang = 'js') {
     out = out.replace(/\b(uniform|attribute|varying|in|out|const|return|if|else|for|while|break|continue|precision|highp|mediump|lowp|void|struct)\b/g, '<span class="tok-kw">$1</span>');
     out = out.replace(/\b(float|int|bool|vec2|vec3|vec4|mat2|mat3|mat4|sampler2D)\b/g, '<span class="tok-type">$1</span>');
     out = out.replace(/\b(sin|cos|tan|abs|sqrt|pow|exp|log|min|max|clamp|mix|smoothstep|step|fract|floor|dot|cross|normalize|length|reflect|distance)\b(?=\s*\()/g, '<span class="tok-fn">$1</span>');
+  } else if (lang === 'rust') {
+    out = out.replace(/\b(pub|fn|let|mut|const|static|unsafe|extern|use|mod|struct|impl|enum|match|if|else|for|while|loop|return|as|in|true|false|where|type)\b/g, '<span class="tok-kw">$1</span>');
+    out = out.replace(/\b(usize|isize|u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|str|String|Vec|Option|Result|Box)\b/g, '<span class="tok-type">$1</span>');
+    out = out.replace(/\b([a-z_][a-z0-9_]*)(?=\s*\()/g, '<span class="tok-fn">$1</span>');
+  } else if (lang === 'toml') {
+    out = out.replace(/^(\[[^\]]+\])/gm, '<span class="tok-fn">$1</span>');
+    out = out.replace(/^([a-z0-9_-]+)(?=\s*=)/gm, '<span class="tok-type">$1</span>');
+    out = out.replace(/\b(true|false)\b/g, '<span class="tok-kw">$1</span>');
   } else if (lang === 'wat') {
     out = out.replace(/\b(module|func|param|result|local|memory|export|import|loop|block|if|else|end|br|br_if|call)\b/g, '<span class="tok-kw">$1</span>');
     out = out.replace(/\b(i32|i64|f32|f64|v128)(?:\.[a-z0-9_]+)?\b/g, '<span class="tok-type">$&</span>');

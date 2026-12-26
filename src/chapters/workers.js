@@ -70,9 +70,20 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">4.1 Main-Thread Jank vs. Real Web Worker Pool</h2>
+      <h2 class="section-heading first">4.0 Starting from Basics: Threads, Cores &amp; Why Tabs Freeze</h2>
       <p>
-        The pendulum and frame-time oscilloscope below run on the main thread every frame via <code>requestAnimationFrame</code>. First press <strong>Block Main Thread</strong> to count primes up to 2,200,000 synchronously: watch the pendulum literally freeze and red frame spikes shoot across the graph. Then run the <strong>exact same workload</strong> across a real multi-core <strong>Web Worker Pool</strong> (spawning live background OS threads from a Blob URL)!
+        Your laptop or phone doesn't have just one brain—it typically has <strong>4 to 16 CPU cores</strong>, each capable of running an independent stream of instructions called a <strong>thread</strong>. Yet by default, everything in your web page—running JavaScript, handling clicks, calculating CSS layout, and painting frames—shares <strong>one single main thread</strong>.
+      </p>
+      <p>
+        Imagine a restaurant with only one employee who takes orders, cooks every steak, washes dishes, and seats guests. As long as each task takes 2 milliseconds, diners are happy. The moment someone orders a 2-second slow-cooked roast, <em>nobody else gets served and the front door locks up</em>. That's what a frozen browser tab feels like!
+      </p>
+      <p>
+        <strong>Web Workers</strong> let you hire extra cooks in the back kitchen. Each worker gets its own OS thread, its own memory heap, and its own JavaScript engine—so heavy crunching runs in parallel on idle CPU cores while the main thread stays completely free to animate at 60&nbsp;fps. (The trade-off: workers cannot touch <code>document</code> or the DOM directly, which avoids chaotic simultaneous edits to the same UI tree.)
+      </p>
+
+      <h2 class="section-heading">4.1 Main-Thread Jank vs. Real Web Worker Pool</h2>
+      <p>
+        The pendulum and frame-time oscilloscope below run on the main thread every frame via <code>requestAnimationFrame</code>. First press <strong>Block Main Thread</strong> to count primes up to 1,400,000 synchronously: watch the pendulum literally freeze and red frame spikes shoot across the graph. Then run the <strong>exact same workload</strong> across a real multi-core <strong>Web Worker Pool</strong> (spawning live background OS threads from a Blob URL)!
       </p>
     </div>
 
@@ -200,7 +211,16 @@ export function render() {
     <div class="prose">
       <h2 class="section-heading">4.3 Race Conditions &amp; Atomic Synchronization</h2>
       <p>
-        When two threads share memory via <code>SharedArrayBuffer</code>, even an innocent line like <code>counter[0] = counter[0] + 1</code> breaks! It actually executes as three separate hardware steps: <strong>LOAD → ADD → STORE</strong>. If Thread B loads before Thread A stores, both write the same number and one increment silently vanishes forever. <code>Atomics.add()</code> compiles to a locked CPU read-modify-write instruction (like x86 <code>LOCK XADD</code>) so interleaving cannot lose updates.
+        When two threads share memory via <code>SharedArrayBuffer</code>, even an innocent line like <code>counter[0] = counter[0] + 1</code> breaks! It actually executes as three separate hardware steps: <strong>LOAD → ADD → STORE</strong>. Imagine <code>counter[0]</code> starts at <code>10</code>:
+      </p>
+      <ol>
+        <li><strong>Thread A LOADS</strong> <code>10</code> into its private CPU register.</li>
+        <li><strong>Thread B LOADS</strong> <code>10</code> into its private register <em>before A finishes!</em></li>
+        <li><strong>Thread A ADDS 1</strong> (gets <code>11</code>) and <strong>STORES</strong> <code>11</code>.</li>
+        <li><strong>Thread B ADDS 1</strong> (also gets <code>11</code>) and <strong>STORES</strong> <code>11</code>—silently overwriting A's work!</li>
+      </ol>
+      <p>
+        Both threads ran, yet the counter only reached <code>11</code> instead of <code>12</code>. <code>Atomics.add()</code> compiles to a locked CPU read-modify-write instruction (like x86 <code>LOCK XADD</code>) that prevents any other core from sneaking between LOAD and STORE.
       </p>
     </div>
 

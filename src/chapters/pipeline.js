@@ -46,7 +46,20 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">6.1 Interactive Event Loop Stepper</h2>
+      <h2 class="section-heading first">6.0 Starting from Basics: What Is the Event Loop?</h2>
+      <p>
+        JavaScript only executes <strong>one function at a time</strong> on the <strong>Call Stack</strong>—a last-in, first-out list of active function calls. So how can a web page simultaneously wait for a network <code>fetch()</code>, listen for clicks, tick a timer, and repaint animations without getting stuck?
+      </p>
+      <p>
+        The browser runs an endless coordinator called the <strong>Event Loop</strong>. When your code sets a timer or awaits a Promise, the browser hands that waiting work to outside subsystems and drops the finished callback into a line (a <strong>queue</strong>). Every time the Call Stack becomes empty, the Event Loop checks the queues in strict priority order:
+      </p>
+      <ol>
+        <li><strong>Microtask Queue (VIP lane):</strong> <code>Promise.then()</code>, <code>async/await</code> continuations, <code>queueMicrotask()</code>. The loop drains <em>every single microtask</em>—even new ones added while draining!</li>
+        <li><strong>Rendering Step (every ~16.67&nbsp;ms on a 60&nbsp;Hz display):</strong> Runs <code>requestAnimationFrame</code> callbacks, then executes the pixel pipeline: <strong>Style</strong> (which CSS rules apply) → <strong>Layout</strong> (box sizes &amp; positions) → <strong>Paint</strong> (draw pixels into layers) → <strong>Composite</strong> (stack layers on the GPU).</li>
+        <li><strong>Macrotask / Task Queue (Standard lane):</strong> <code>setTimeout</code>, clicks, scroll, network responses—picks just <em>one</em> task per loop turn so the browser stays responsive.</li>
+      </ol>
+
+      <h2 class="section-heading">6.1 Interactive Event Loop Stepper</h2>
       <p>
         Step forward through a classic multi-queue JavaScript snippet. Pay close attention to what happens when a microtask queues <em>another</em> microtask: the engine keeps draining the microtask queue until it is completely empty, starving both rendering and <code>setTimeout(0)</code> until done.
       </p>

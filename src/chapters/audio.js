@@ -33,7 +33,18 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">5.1 Live Synthesizer, Filter &amp; Dual Scope</h2>
+      <h2 class="section-heading first">5.0 Starting from Basics: How Computers Turn Numbers into Sound</h2>
+      <p>
+        In the physical world, sound is just rapid air-pressure vibrations hitting your eardrum. A speaker cone mimics those vibrations by pushing forward and pulling back according to a single number between <code>−1.0</code> (fully back) and <code>+1.0</code> (fully forward).
+      </p>
+      <p>
+        To store or synthesize sound digitally, the computer slices time into tiny uniform steps—typically <strong>48,000 snapshots per second (48&nbsp;kHz)</strong>. That list of floating-point numbers is called <strong>PCM (Pulse-Code Modulation)</strong>. If those numbers oscillate up and down 440 times every second, your ear hears the musical note <strong>A4</strong>!
+      </p>
+      <p>
+        <strong>Time Domain vs. Frequency Domain:</strong> Looking at the raw numbers over time draws a wavy line (an <em>oscilloscope</em>). The <strong>Fast Fourier Transform (FFT)</strong> answers a different question: <em>"Which pure sine waves were added together to build that shape?"</em>—splitting one messy waveform into neat vertical bars sorted by pitch (Hz).
+      </p>
+
+      <h2 class="section-heading">5.1 Live Synthesizer, Filter &amp; Dual Scope</h2>
       <p>
         A pure sine wave contains a single fundamental frequency spike in the FFT spectrum. By contrast, a <strong>sawtooth wave</strong> packs every integer harmonic (<code>f, 2f, 3f, 4f…</code>) with amplitude falling off as <code>1/k</code>, while a <strong>square wave</strong> contains only odd harmonics (<code>f, 3f, 5f…</code>). Press <strong>Start Live Audio</strong> to hear the real Web Audio graph while dragging the filter cutoff and resonance Q. (Before starting, the dual scopes display an exact mathematical preview.)
       </p>

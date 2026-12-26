@@ -1,0 +1,17 @@
+[package]
+name = "browser-internals-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust-to-WebAssembly framebuffer renderer matching Chapter 01 of Browser Internals Lab"
+
+[lib]
+# cdylib produces a standalone .wasm dynamic library with exported symbols
+crate-type = ["cdylib"]
+
+[profile.release]
+# Optimize aggressively for small download size over the network
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

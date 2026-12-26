@@ -198,10 +198,30 @@ export function render() {
     <div class="takeaways">
       <div class="takeaways-label">What you will master</div>
       <ul>
+        <li>From basics: why GPUs run thousands of pixels at once, and what <strong>attributes, uniforms, and varyings</strong> actually are.</li>
         <li>The full WebGL rasterization pipeline from vertex buffers to framebuffer blending.</li>
-        <li>How barycentric coordinates smoothly interpolate <code>varying</code> attributes across every pixel inside a triangle.</li>
-        <li>The Model → View → Projection (<code>MVP</code>) matrix chain and homogeneous perspective divide (<code>/ w</code>).</li>
-        <li>Writing live GLSL fragment shaders—including a 3D raymarched Signed Distance Field rendered with zero triangles.</li>
+        <li>How barycentric coordinates smoothly interpolate colors across every pixel inside a triangle.</li>
+        <li>The Model → View → Projection (<code>MVP</code>) matrix chain, perspective divide (<code>/ w</code>), and live GLSL 3D raymarching.</li>
+      </ul>
+    </div>
+
+    <div class="prose">
+      <h2 class="section-heading first">3.0 Starting from Basics: What Is a Shader?</h2>
+      <p>
+        Think of drawing a 1920×1080 image (over <strong>2 million pixels</strong>) 60 times a second—that's <strong>124 million pixels every second</strong>. A CPU is like a brilliant professor solving one hard equation at a time; a GPU is like an auditorium of 5,000 students each solving a simple equation at the exact same instant—one student per pixel!
+      </p>
+      <p>
+        A <strong>shader</strong> is simply a tiny program (written in C-like <strong>GLSL</strong>) that you upload to the GPU so those thousands of lanes can run it in parallel. You always write a pair:
+      </p>
+      <ul>
+        <li><strong>Vertex Shader:</strong> Runs once per corner (vertex) of a triangle. Its main job is outputting <code>gl_Position</code>—where that corner lands on screen.</li>
+        <li><strong>Fragment Shader:</strong> Runs once per pixel covered by that triangle. Its main job is outputting <code>gl_FragColor</code>—a single RGBA color from <code>0.0</code> to <code>1.0</code>.</li>
+      </ul>
+      <h3 class="sub-heading">The Three Kinds of Variables in GLSL</h3>
+      <ul>
+        <li><strong><code>attribute</code></strong> — Per-vertex input data from a buffer (position, normal, texture UV). Only the vertex shader reads it.</li>
+        <li><strong><code>uniform</code></strong> — A read-only global constant shared by <em>every</em> vertex and pixel in a draw call (e.g., <code>u_time</code>, <code>u_mouse</code>, screen resolution).</li>
+        <li><strong><code>varying</code></strong> — A value passed from the vertex shader to the fragment shader that the GPU <strong>automatically blends smoothly</strong> across the triangle's surface!</li>
       </ul>
     </div>
 
@@ -254,9 +274,12 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">3.1 Live Editable GLSL Shader Studio</h2>
+      <h2 class="section-heading">3.1 Live Editable GLSL Shader Studio</h2>
       <p>
-        In this lab, the vertex shader draws just <strong>two triangles</strong> forming a full-screen quad—and every pixel is shaded entirely on the GPU by the GLSL fragment program on the right. Try the <strong>3D Raymarched SDF</strong> preset: there is no 3D mesh anywhere! Instead, each pixel marches a ray through a mathematical distance function <code>map(p)</code>, computes surface normals via finite differences, and shades smooth metaball-like blending with specular &amp; Fresnel lighting. Edit the code live and hit <strong>Compile</strong> (or press Ctrl+Enter).
+        In this lab, the vertex shader draws just <strong>two flat triangles</strong> covering the canvas (a <em>full-screen quad</em>)—and every single pixel is shaded independently on the GPU by the GLSL fragment program on the right.
+      </p>
+      <p>
+        Try the <strong>3D Raymarched SDF</strong> preset: there is no 3D mesh anywhere! Instead, think of a blindfolded hiker taking careful steps forward. At any 3D point <code>p</code>, a <strong>Signed Distance Function (SDF)</strong> like <code>sdSphere(p, r) = length(p) - r</code> tells you the exact shortest distance to the surface (positive outside, 0 on the surface, negative inside). Each pixel marches its camera ray forward in safe jumps until it touches an object, estimates the surface slope (<em>normal</em>), and lights it with diffuse + specular + rim reflection!
       </p>
     </div>
 

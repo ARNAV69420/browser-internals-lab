@@ -142,17 +142,42 @@ export function render() {
     <div class="takeaways">
       <div class="takeaways-label">What you will master</div>
       <ul>
+        <li>From first principles: why JavaScript needs guards, what a <strong>stack machine</strong> is, and how browsers safely run compiled code.</li>
         <li>The exact byte-level anatomy of a <code>.wasm</code> binary (Magic, Version, LEB128 sections, stack opcodes).</li>
-        <li>How linear memory works in 64&nbsp;KiB pages and why passing pointers beats marshaling JS objects.</li>
-        <li>Zero-copy Canvas rendering via <code>Uint8ClampedArray(wasm.memory.buffer, 0, w * h * 4)</code>.</li>
-        <li>Why little-endian RGBA bytes pack into a single <code>0xAABBGGRR</code> 32-bit integer store.</li>
+        <li>How linear memory works in 64&nbsp;KiB pages and zero-copy Canvas rendering via <code>Uint8ClampedArray</code>.</li>
+        <li><strong>Rust → WebAssembly:</strong> how real production apps compile Rust (<code>Cargo.toml</code>, <code>extern "C"</code>, <code>wasm-bindgen</code>) into tiny <code>.wasm</code> modules.</li>
       </ul>
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">1.1 The Zero-Copy Framebuffer Lab</h2>
+      <h2 class="section-heading first">1.0 Starting from Basics: What Is WebAssembly?</h2>
       <p>
-        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total, assembled directly by <code>scripts/build-wasm.mjs</code> without Emscripten or Rust). It writes every pixel directly into its own 16-page (1&nbsp;MiB) <code>WebAssembly.Memory</code> using hardware IEEE-754 <code>f64</code> math and a single <code>i32.store</code> per pixel. JavaScript simply wraps a typed-array view over those exact bytes and hands them to <code>ctx.putImageData()</code>—zero per-pixel copying.
+        Every time a browser runs JavaScript like <code>function add(a, b) { return a + b; }</code>, it faces a mystery: <strong>what types are <code>a</code> and <code>b</code>?</strong> On one call they might be two integers (<code>2 + 3 = 5</code>); on the next call they might be strings (<code>"2" + "3" = "23"</code>) or objects. Before running fast machine code, the JS engine has to parse text, guess types, insert safety checks (<em>type guards</em>), and throw away compiled code whenever a guess turns out wrong—plus pause periodically to clean up unused objects with a <strong>garbage collector</strong>.
+      </p>
+      <p>
+        <strong>WebAssembly (WASM)</strong> solves that by giving the browser a second, low-level language—not meant to be typed by humans, but to be a <strong>portable compilation target</strong> for languages like Rust, C++, Go, and Zig. Every value has a fixed, unchanging type (<code>i32</code>, <code>i64</code>, <code>f32</code>, <code>f64</code>, or <code>v128</code>), no hidden object boxing, and no surprise garbage-collection pauses. Think of JavaScript as the <em>orchestrator</em> (DOM, network, user events) and WebAssembly as the <em>power tool</em> you hand heavy math, video codecs, physics engines, or CAD kernels to.
+      </p>
+      <h3 class="sub-heading">How a Stack Machine Works (The Mental Model)</h3>
+      <p>
+        Instead of naming dozens of CPU registers, WebAssembly imagines a simple vertical stack of plates. To compute <code>(2 + 3) × 4</code>:
+      </p>
+      <ol>
+        <li><code>i32.const 2</code> — push <code>2</code> onto the stack. Stack: <code>[2]</code></li>
+        <li><code>i32.const 3</code> — push <code>3</code> onto the stack. Stack: <code>[2, 3]</code></li>
+        <li><code>i32.add</code> — pop top two values, add them, push result. Stack: <code>[5]</code></li>
+        <li><code>i32.const 4</code> — push <code>4</code>. Stack: <code>[5, 4]</code></li>
+        <li><code>i32.mul</code> — pop top two, multiply, push result. Stack: <code>[20]</code></li>
+      </ol>
+      <p>
+        Because every instruction declares exact stack types, the browser can verify in <em>one single pass</em> that your program never overflows a type, never jumps into random code, and never reads memory outside its private sandbox—before converting those stack instructions into real x86-64 or ARM64 CPU instructions!
+      </p>
+
+      <h2 class="section-heading">1.1 The Zero-Copy Framebuffer Lab</h2>
+      <p>
+        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total). We hand-assembled it in <code>scripts/build-wasm.mjs</code> purely so you can inspect every single byte in Lab 1B—later in Section 1.4 we'll write the <strong>exact same renderer in real Rust</strong>, which is how you build WASM in practice.
+      </p>
+      <p>
+        WASM writes every pixel directly into its own 16-page (1&nbsp;MiB) <code>WebAssembly.Memory</code> using hardware IEEE-754 <code>f64</code> math and a single <code>i32.store</code> per pixel. JavaScript simply wraps a typed-array view over those exact bytes and hands them to <code>ctx.putImageData()</code>—zero per-pixel copying.
       </p>
       <p>
         Hover or drag over the canvas to probe the <strong>live memory address</strong> and exact 4 little-endian RGBA bytes inside <code>wasm.memory.buffer</code>. On Mandelbrot mode, drag to pan and tap/click to zoom in (Shift+click to zoom out).
@@ -345,6 +370,217 @@ ctx.putImageData(imageData, 0, 0);`,
       </table>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">1.4 Writing WebAssembly in Rust (The Real-World Workflow)</h2>
+      <p>
+        Let's be honest: <strong>nobody writes raw WebAssembly opcodes or WAT by hand in production.</strong> We built our 1,743-byte binary manually only so you could pop the hood and see every section, LEB128 length, and memory store. In real products—Figma, Photopea, DuckDB-Wasm, Rive, SQLite-in-the-browser—you write a high-level systems language like <strong>Rust</strong> (or C++/Zig) and let the compiler emit optimized WebAssembly for you.
+      </p>
+      <p>
+        <strong>Why is Rust the most popular language for browser WebAssembly?</strong> Languages like Go, C#, or Python rely on a heavy garbage collector and runtime, so even a "Hello World" binary can weigh megabytes. Rust manages memory statically at compile time via its <em>borrow checker</em>—there is <strong>no garbage collector to ship</strong>, zero hidden runtime pauses, full access to LLVM's aggressive optimizer, and a mature ecosystem (<code>wasm-bindgen</code> + <code>wasm-pack</code>) for calling straight into browser APIs.
+      </p>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 820 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rust to WebAssembly build pipeline">
+        <g font-family="JetBrains Mono, monospace" font-size="11">
+          <rect x="6" y="20" width="128" height="62" rx="6" fill="#f7eae4" stroke="#b84a27" stroke-width="1.4"/>
+          <text x="70" y="47" text-anchor="middle" fill="#b84a27" font-weight="600">src/lib.rs</text>
+          <text x="70" y="64" text-anchor="middle" fill="#4a463f" font-size="9.5">#[no_mangle] Rust</text>
+
+          <path d="M136 51 H162" stroke="#4a463f" stroke-width="1.5"/>
+          <polygon points="162,47 169,51 162,55" fill="#4a463f"/>
+
+          <rect x="171" y="20" width="142" height="62" rx="6" fill="#ede9df" stroke="#bab2a2"/>
+          <text x="242" y="47" text-anchor="middle" fill="#181715" font-weight="600">rustc + LLVM</text>
+          <text x="242" y="64" text-anchor="middle" fill="#767066" font-size="9.5">wasm32-unknown</text>
+
+          <path d="M315 51 H341" stroke="#4a463f" stroke-width="1.5"/>
+          <polygon points="341,47 348,51 341,55" fill="#4a463f"/>
+
+          <rect x="350" y="20" width="146" height="62" rx="6" fill="#e6eff4" stroke="#1b4d6b" stroke-width="1.4"/>
+          <text x="423" y="47" text-anchor="middle" fill="#1b4d6b" font-weight="600">renderer.wasm</text>
+          <text x="423" y="64" text-anchor="middle" fill="#4a463f" font-size="9.5">opt-level="z" + LTO</text>
+
+          <path d="M498 51 H524" stroke="#4a463f" stroke-width="1.5"/>
+          <polygon points="524,47 531,51 524,55" fill="#4a463f"/>
+
+          <rect x="533" y="20" width="128" height="62" rx="6" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="597" y="47" text-anchor="middle" fill="#9a6510" font-weight="600">JS Glue</text>
+          <text x="597" y="64" text-anchor="middle" fill="#4a463f" font-size="9.5">instantiateStreaming</text>
+
+          <path d="M663 51 H689" stroke="#4a463f" stroke-width="1.5"/>
+          <polygon points="689,47 696,51 689,55" fill="#4a463f"/>
+
+          <rect x="698" y="20" width="116" height="62" rx="6" fill="#e4f1ed" stroke="#1f6e5c"/>
+          <text x="756" y="47" text-anchor="middle" fill="#1f6e5c" font-weight="600">Canvas 2D</text>
+          <text x="756" y="64" text-anchor="middle" fill="#4a463f" font-size="9.5">Zero-copy view</text>
+        </g>
+        <text x="242" y="101" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="10" fill="#767066">Runs on your machine / CI</text>
+        <text x="597" y="101" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="10" fill="#767066">Runs inside the user's browser</text>
+      </svg>
+      <div class="diagram-caption">This repository includes the full compilable crate under <code>rust-wasm/</code> (unit-tested with <code>rustc</code>).</div>
+    </div>
+
+    <div class="prose">
+      <h3 class="sub-heading">Step 1 — Configure <code>Cargo.toml</code> for Tiny Browser Binaries</h3>
+      <p>
+        By default, Cargo builds a desktop executable optimized for compile speed. For the web, we tell Cargo to emit a <code>cdylib</code> (a standalone library exporting C-compatible symbols into <code>.wasm</code>) and tune the release profile to strip dead code and shrink binary size:
+      </p>
+    </div>
+
+    ${codeWell(
+      'rust-wasm/Cargo.toml — Real crate config in this repository',
+      `[package]
+name = "browser-internals-wasm"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+# cdylib produces a standalone .wasm dynamic library with exported functions
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"    # Optimize aggressively for download size over raw size
+lto = true         # Link-Time Optimization: remove unused code across crates
+codegen-units = 1  # Better cross-module inlining & smaller binary
+panic = "abort"    # Omit heavy stack-unwinding machinery
+strip = true       # Drop debug symbol names from the shipped binary`,
+      'toml'
+    )}
+
+    <div class="prose">
+      <h3 class="sub-heading">Step 2 — Write the Mandelbrot Renderer in Rust</h3>
+      <p>
+        Notice how readable this is compared to raw opcodes! Two small attributes do the magic:
+      </p>
+      <ul>
+        <li><strong><code>#[no_mangle]</code></strong> stops Rust from renaming your function (e.g., <code>_ZN14render_mandelbrot...</code>) so JavaScript can call it by its exact name.</li>
+        <li><strong><code>pub extern "C"</code></strong> exports the function using the standard C calling convention that WebAssembly expects (numbers and pointers only).</li>
+      </ul>
+      <p>
+        Because we store pixels in a fixed <code>static mut FRAMEBUFFER: [u32; BUF_LEN]</code>, Rust owns the memory safely inside WASM linear memory and simply hands JavaScript its starting byte offset via <code>framebuffer_ptr()</code>:
+      </p>
+    </div>
+
+    ${codeWell(
+      'rust-wasm/src/lib.rs — Zero-dependency Mandelbrot & pointer export',
+      `const MAX_WIDTH: usize = 480;
+const MAX_HEIGHT: usize = 300;
+static mut FRAMEBUFFER: [u32; MAX_WIDTH * MAX_HEIGHT] = [0; MAX_WIDTH * MAX_HEIGHT];
+
+// Hand JavaScript the exact byte offset of FRAMEBUFFER inside linear memory
+#[no_mangle]
+pub extern "C" fn framebuffer_ptr() -> *const u32 {
+    unsafe { FRAMEBUFFER.as_ptr() }
+}
+
+// Pack RGBA bytes into a single little-endian 0xAABBGGRR store
+#[inline]
+fn pack_abgr(r: f64, g: f64, b: f64) -> u32 {
+    let clamp = |v: f64| -> u32 { v.clamp(0.0, 255.0) as u32 };
+    0xFF00_0000 | (clamp(b) << 16) | (clamp(g) << 8) | clamp(r)
+}
+
+#[no_mangle]
+pub extern "C" fn render_mandelbrot(
+    w: usize, h: usize, cx: f64, cy: f64, zoom: f64, max_iter: i32, palette: i32,
+) {
+    let width = w.min(MAX_WIDTH);
+    let height = h.min(MAX_HEIGHT);
+    let scale = 3.2 / (zoom * height as f64);
+    let buf = unsafe { &mut FRAMEBUFFER[..width * height] };
+
+    for y in 0..height {
+        let ci = cy + (y as f64 - height as f64 * 0.5) * scale;
+        for x in 0..width {
+            let cr = cx + (x as f64 - width as f64 * 0.5) * scale;
+            let (mut zr, mut zi, mut zr2, mut zi2) = (0.0, 0.0, 0.0, 0.0);
+            let mut iter = 0;
+
+            while zr2 + zi2 <= 4.0 && iter < max_iter {
+                zi = 2.0 * zr * zi + ci;
+                zr = zr2 - zi2 + cr;
+                zr2 = zr * zr;
+                zi2 = zi * zi;
+                iter += 1;
+            }
+            buf[y * width + x] = if iter == max_iter {
+                0xFF18_1411
+            } else {
+                pack_palette(iter as f64 * 0.065, palette)
+            };
+        }
+    }
+}`,
+      'rust'
+    )}
+
+    <div class="prose">
+      <h3 class="sub-heading">Step 3 — Compile &amp; Load in the Browser</h3>
+      <p>
+        With one toolchain target installed, Cargo compiles the crate directly into a browser-ready <code>.wasm</code> binary—no Emscripten required:
+      </p>
+    </div>
+
+    ${codeWell(
+      'Compile Rust -> .wasm and stream it straight into the browser',
+      `// Terminal:
+//   rustup target add wasm32-unknown-unknown
+//   cargo build --target wasm32-unknown-unknown --release
+
+// JavaScript (streams & compiles while downloading!):
+const { instance } = await WebAssembly.instantiateStreaming(
+  fetch('./browser_internals_wasm.wasm')
+);
+
+const { memory, framebuffer_ptr, render_mandelbrot } = instance.exports;
+render_mandelbrot(480, 300, -0.58, 0.0, 1.0, 140, 0);
+
+const ptr = framebuffer_ptr();
+const pixels = new Uint8ClampedArray(memory.buffer, ptr, 480 * 300 * 4);
+ctx.putImageData(new ImageData(pixels, 480, 300), 0, 0);`,
+      'js'
+    )}
+
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Approach</th>
+            <th>When to Use It</th>
+            <th>Strings, Structs &amp; DOM?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Raw <code>extern "C"</code></strong> (shown above)</td>
+            <td>Pure math, audio DSP, pixel buffers, ultra-tiny modules</td>
+            <td>Manual — numbers &amp; pointers only</td>
+          </tr>
+          <tr>
+            <td><strong><code>wasm-bindgen</code> + <code>wasm-pack</code></strong></td>
+            <td>Full web apps, Rust libraries published to npm, WebGL/Canvas glue</td>
+            <td>Automatic! Generates typed JS/TS wrappers for strings, structs, Promises &amp; DOM</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    ${deepDive(
+      'What does #[wasm_bindgen] look like when you DO want strings & structs?',
+      `<p>Adding <code>wasm-bindgen = "0.2"</code> to <code>Cargo.toml</code> and building with <code>wasm-pack build --target web --release</code> automatically generates a tiny ES module wrapper (plus TypeScript <code>.d.ts</code> definitions!) that encodes JS UTF-16 strings into Rust UTF-8 linear memory and back for you:</p>` +
+        codeWell(
+          'Example with wasm-bindgen',
+          `use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub fn greet(name: &str) -> String {
+    format!("Hello from Rust WASM, {}!", name)
+}`,
+          'rust'
+        )
+    )}
+
     ${quizHtml(
       'wasm-q1',
       'On a little-endian machine, if WebAssembly writes the 32-bit integer 0xFF112233 at byte offset 0 of an RGBA framebuffer, what color does Canvas display?',
@@ -356,6 +592,19 @@ ctx.putImageData(imageData, 0, 0);`,
       ],
       1,
       'Little-endian writes the least-significant byte (0x33) to the lowest address (offset 0 = Red), 0x22 to Green, 0x11 to Blue, and 0xFF to Alpha (fully opaque).'
+    )}
+
+    ${quizHtml(
+      'wasm-q2',
+      'Why do real-world Rust WebAssembly projects set opt-level = "z" and panic = "abort" inside Cargo.toml?',
+      [
+        'They enable WebGL hardware acceleration automatically',
+        'They shrink the downloaded .wasm binary by optimizing for size and dropping stack-unwinding code',
+        'They allow Rust to mutate the DOM directly without JavaScript',
+        'They disable bounds checking on WebAssembly linear memory',
+      ],
+      1,
+      'Every kilobyte of .wasm must be downloaded before use. opt-level = "z" prioritizes compact bytecode, and panic = "abort" eliminates heavy stack-unwinding tables.'
     )}
   `;
 }
