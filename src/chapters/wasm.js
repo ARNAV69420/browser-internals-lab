@@ -629,6 +629,43 @@ pub fn greet(name: &str) -> String {
       </div>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">1.6 Control Flow, ABI Nuances &amp; Indirect Function Tables</h2>
+      <p>
+        Under the hood, WebAssembly intentionally forbids arbitrary <code>goto</code> jumps. Every branch must target an enclosing structured <strong><code>block</code></strong> (jumps forward to <code>end</code>), <strong><code>loop</code></strong> (jumps backward to loop start), or <strong><code>if</code></strong>. That guarantee prevents irreducible spaghetti control flow, enabling single-pass streaming validation and fast compiler register allocation.
+      </p>
+      <ul>
+        <li><strong>Operand Stack vs. Shadow Stack:</strong> The WASM operand stack cannot have its address taken (no pointer to a local variable—keeping the VM safe from buffer-overflow return-address attacks!). When Rust or C++ takes <code>&amp;my_struct</code>, the compiler allocates a separate <strong>shadow stack</strong> inside linear memory tracked by a mutable global <code>__stack_pointer</code>.</li>
+        <li><strong>Function Tables &amp; <code>call_indirect</code>:</strong> How do C function pointers or Rust trait objects (<code>dyn Draw</code>) work when WASM forbids raw code pointers? The module keeps an integer-indexed <code>Table</code> of function references. Calling a trait method invokes <code>call_indirect</code> with a table index and runtime signature check—so even a corrupted index can only trap, never jump into arbitrary bytes!</li>
+        <li><strong>Real-World Size &amp; Profiling Toolchain:</strong> Use <code>wasm-opt -Oz</code> (Binaryen) to shave 15–30% off release binaries, <code>twiggy top app.wasm</code> to spot bloated Rust crates (like regex or formatting tables), and <code>wasm-objdump -x</code> to audit imported/exported symbols and section sizes.</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Essential WebAssembly inspection & optimization commands',
+      `# 1. Inspect every section, import, export, and table entry
+wasm-objdump -x target/wasm32-unknown-unknown/release/app.wasm
+
+# 2. Find which Rust functions contribute the most bytes
+twiggy top -n 15 target/wasm32-unknown-unknown/release/app.wasm
+
+# 3. Post-process with Binaryen for maximum size reduction
+wasm-opt -Oz --strip-debug app.wasm -o app.opt.wasm
+
+# 4. Serve with Brotli/Gzip — typical 200 KiB .wasm shrinks to ~70 KiB!`,
+      'sh'
+    )}
+
+    ${deepDive(
+      'Debugging Checklist: The 4 Most Common WebAssembly Bugs',
+      `<ul>
+        <li><strong>Detached <code>ArrayBuffer</code> after <code>memory.grow()</code>:</strong> Re-create <code>Uint8Array</code> / <code>Float32Array</code> views whenever memory grows (never stash them in a global variable).</li>
+        <li><strong>Wrong MIME type on hosting:</strong> <code>WebAssembly.instantiateStreaming()</code> throws if the server doesn't send <code>Content-Type: application/wasm</code>.</li>
+        <li><strong>Boundary chatty loops:</strong> Calling a JS function 100,000 times from WASM loses to pure JS; batch results into linear memory and pass <em>one</em> pointer + length.</li>
+        <li><strong>Forgetting <code>COOP/COEP</code> for WASM Threads:</strong> Multi-threaded WASM using <code>SharedArrayBuffer</code> fails unless the page is cross-origin isolated.</li>
+      </ul>`
+    )}
+
     ${quizHtml(
       'wasm-q1',
       'On a little-endian machine, if WebAssembly writes the 32-bit integer 0xFF112233 at byte offset 0 of an RGBA framebuffer, what color does Canvas display?',

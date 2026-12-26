@@ -463,6 +463,39 @@ export function render() {
       </p>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">3.5 VAOs, Instancing, FBO Post-Processing &amp; Perspective Correction</h2>
+      <ul>
+        <li><strong>Vertex Array Objects (VAOs):</strong> WebGL 2 bundles all attribute bindings (<code>vertexAttribPointer</code>, buffer links, enabled flags) inside a single VAO handle. Switching meshes drops from ~10 API calls to <strong>1 call</strong> (<code>gl.bindVertexArray(vao)</code>).</li>
+        <li><strong>Instanced Rendering (<code>drawArraysInstanced</code>):</strong> Drawing 10,000 trees or particles with 10,000 draw calls saturates the CPU driver. Instancing uploads a single tree mesh plus a flat buffer of per-instance positions/colors with <code>vertexAttribDivisor(loc, 1)</code>, rendering <strong>all 10,000 copies in 1 GPU call</strong>!</li>
+        <li><strong>Framebuffer Objects (FBOs / Render-to-Texture):</strong> Instead of rendering straight to the screen, draw your 3D scene into an offscreen color + depth texture. Then draw a full-screen quad sampling that texture to add <strong>bloom, Gaussian blur, depth-of-field, chromatic aberration, or film grain</strong>!</li>
+        <li><strong>Mipmaps &amp; Anisotropic Filtering:</strong> Shrinking a 1024×1024 checkerboard texture onto a distant floor causes shimmering moiré noise. <code>gl.generateMipmap()</code> pre-builds a pyramid of half-res copies (512, 256, 128…) so distant pixels smoothly sample the matching resolution!</li>
+      </ul>
+      <div class="formula-block">
+        <span>attr(P) = (α·(a₀/w₀) + β·(a₁/w₁) + γ·(a₂/w₂)) / (α/w₀ + β/w₁ + γ/w₂)</span>
+        <span class="formula-note">Perspective-correct interpolation prevents warping textures in 3D</span>
+      </div>
+      <p>
+        <strong>Why doesn't the GPU linearly interpolate textures on screen?</strong> On a tilted 3D floor, equal pixel steps correspond to unequal depth steps. PlayStation 1 skipped dividing by <code>w</code>, which made walls visibly wobble and swim as you walked! Modern GPUs automatically interpolate <code>attr / w</code> and divide back by interpolated <code>1 / w</code> at every fragment.
+      </p>
+    </div>
+
+    ${codeWell(
+      'Handling WebGL context loss & restoration cleanly in production',
+      `canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); // tell the browser we intend to recover!
+  cancelAnimationFrame(rafId);
+  showToast('GPU context paused — recovering...');
+});
+
+canvas.addEventListener('webglcontextrestored', () => {
+  // Rebuild shaders, VBOs, VAOs, and textures (previous GPU handles are invalid)
+  initGLResources();
+  rafId = requestAnimationFrame(render);
+});`,
+      'js'
+    )}
+
     ${quizHtml(
       'webgl-q1',
       'What creates the illusion of perspective depth (distant objects appearing smaller) inside the GPU pipeline?',

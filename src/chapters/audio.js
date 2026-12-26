@@ -218,6 +218,19 @@ registerProcessor('soft-clip', SoftClipProcessor);`,
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">5.4 Windowing, Biquad Filter Math &amp; Clock-Accurate Scheduling</h2>
+      <div class="formula-block">
+        <span>y[n] = b₀·x[n] + b₁·x[n−1] + b₂·x[n−2] − a₁·y[n−1] − a₂·y[n−2]</span>
+        <span class="formula-note">Direct Form I Biquad — just 5 multiplies &amp; 4 adds per sample!</span>
+      </div>
+      <ul>
+        <li><strong>Spectral Leakage &amp; Windowing:</strong> An FFT assumes the 1,024-sample slice loops forever. If the wave doesn't end at the exact height it started, that sudden jump smears fake energy across neighboring frequency bins (<em>spectral leakage</em>). Multiplying the slice by a smooth bell curve—like a <strong>Hann window</strong> (<code>0.5·(1 − cos(2πn/N))</code>)—fades both ends cleanly to zero!</li>
+        <li><strong>Never Schedule Notes with <code>setTimeout()</code>:</strong> JavaScript timers jitter by ±10–30&nbsp;ms whenever the main thread is busy—ruining musical rhythm! Always schedule notes in advance using <strong><code>audioCtx.currentTime</code></strong> (hardware-locked to the audio card's quartz clock), using a tiny look-ahead loop (every 25&nbsp;ms, schedule everything due in the next 100&nbsp;ms).</li>
+        <li><strong>3D Spatial Audio &amp; Dynamics:</strong> <code>PannerNode</code> with <code>panningModel = 'HRTF'</code> simulates tiny inter-aural time and volume differences between your left and right ears for convincing 3D sound, while <code>DynamicsCompressorNode</code> gently prevents clipping when many oscillators play at once.</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'audio-q1',
       'If a signal of 9 kHz is sampled at 12 kHz without an anti-aliasing filter, what frequency does the reconstructed wave appear to have?',

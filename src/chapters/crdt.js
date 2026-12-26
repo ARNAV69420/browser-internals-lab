@@ -182,6 +182,22 @@ function merge(target, incoming) {
       `<p>A string CRDT cannot just take <code>max()</code> of characters. Instead, libraries like <strong>Yjs</strong>, <strong>Automerge</strong>, and <strong>Loro</strong> assign every inserted character a globally unique <code>(replicaId, logicalClock)</code> ID and remember which character ID stood immediately to its left when typed. Deleted characters become invisible <em>tombstones</em> (or get compacted in binary runs) so concurrent inserts at the same cursor position sort deterministically by clock/ID across every device on Earth.</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">10.3 Vector Clocks, Delta Sync, Tombstones &amp; List Ordering</h2>
+      <ul>
+        <li><strong>Wall Clocks Lie—Use Logical Clocks:</strong> Device clocks drift by seconds or minutes! <strong>Lamport Clocks</strong> increment a counter on every event (<code>ts = max(local, remote) + 1</code>). <strong>Vector Clocks</strong> store one counter <em>per peer</em> (<code>{ A: 3, B: 2 }</code>), letting you mathematically prove whether edit X <em>happened before</em> edit Y or happened <em>concurrently</em> offline!</li>
+        <li><strong>Three CRDT Sync Strategies:</strong>
+          <ul>
+            <li><strong>State-based (CvRDT):</strong> Send the whole state and call <code>merge()</code>. Dead simple, resilient to packet loss, heavier bandwidth.</li>
+            <li><strong>Operation-based (CmRDT):</strong> Send only tiny ops (<code>+1</code>). Tiny payloads, but requires reliable, exactly-once causal delivery.</li>
+            <li><strong>Delta-state CRDT (Best of Both!):</strong> Used by Yjs/Automerge/Loro—ships only the compact changed <em>delta</em> while keeping idempotent <code>merge()</code> safety!</li>
+          </ul>
+        </li>
+        <li><strong>Fractional Indexing (Reordering Kanban / Todo Lists):</strong> Instead of renumbering 1,000 items when dragging row 999 to the top, assign string keys between neighbors (e.g., inserting between <code>"a0"</code> and <code>"a1"</code> gives <code>"a0V"</code>)—<strong>O(1) single-row write!</strong></li>
+        <li><strong>Tombstone Garbage Collection:</strong> Deleting an item in a CRDT usually marks it with a hidden tombstone so late offline peers don't resurrect it. Modern engines periodically compact old tombstones once all known peers acknowledge a causal watermark—and can <strong>end-to-end encrypt</strong> every delta so the sync relay never sees plaintext!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'crdt-q1',
       'What does it mean for a CRDT merge() function to be idempotent?',

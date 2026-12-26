@@ -204,6 +204,17 @@ cards.forEach((el, i) => {
       'js'
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">6.4 Core Web Vitals, Containment &amp; Compositor Layer Traps</h2>
+      <ul>
+        <li><strong>INP (Interaction to Next Paint):</strong> Measures how fast a click or keystroke visibly paints its next frame (good: <strong>&lt; 200&nbsp;ms</strong>). Long synchronous JS tasks (&gt; 50&nbsp;ms) block input handling directly—break them up with <code>scheduler.yield()</code> or move crunching to a Web Worker.</li>
+        <li><strong>CLS (Cumulative Layout Shift):</strong> Happens when images, fonts, or ads load late without reserved <code>aspect-ratio</code> / <code>width</code> + <code>height</code>, triggering surprise Layout passes that shove reading text downward.</li>
+        <li><strong>CSS Containment (<code>content-visibility: auto</code>):</strong> Tells the browser it can <em>completely skip</em> Layout and Paint for offscreen sections until the user scrolls near them—cutting initial render cost on long docs by 5–10×!</li>
+        <li><strong>Implicit Stacking &amp; GPU Layer Promotion:</strong> Properties like <code>opacity &lt; 1</code>, <code>filter: blur()</code>, <code>backdrop-filter</code>, and <code>transform: translate3d()</code> silently create new GPU compositor textures and stacking contexts (which changes how <code>z-index</code> and <code>position: fixed</code> behave!).</li>
+        <li><strong>Microtask Starvation Warning:</strong> Writing <code>function loop() { Promise.resolve().then(loop); }</code> locks up the entire browser tab forever—because the Event Loop refuses to paint or run <code>setTimeout</code> until the microtask queue is <em>empty</em>!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'pipe-q1',
       'Inside a loop of 100 DOM elements, what happens when you write el.style.width = ... and immediately read el.offsetHeight on the next line?',

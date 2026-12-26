@@ -178,6 +178,22 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
       </ul>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">7.3 True Gradient Noise, Surface Normals &amp; Seamless Tiling</h2>
+      <p>
+        While Value Noise assigns a random <em>height</em> to each grid corner, true <strong>Perlin Gradient Noise</strong> assigns a random unit <em>direction vector</em> <code>g</code> and computes the dot product <code>dot(g, p − corner)</code>. Because the dot product equals zero at every grid corner, gradients cross zero naturally—eliminating blocky "plateau" artifacts!
+      </p>
+      <div class="formula-block">
+        <span>N = normalize(vec3(h(x−ε, y) − h(x+ε, y), 2ε, h(x, y−ε) − h(x, y+ε)))</span>
+        <span class="formula-note">Central-difference surface normal for 3D terrain lighting</span>
+      </div>
+      <ul>
+        <li><strong>Lit 3D Terrain from a 2D Heightmap:</strong> Compute the slope vector <code>N</code> above, then take <code>max(dot(N, sunDir), 0.0)</code> (Chapter 03!) to shade crisp sun-facing cliffs and cool shadow valleys—turning a flat grayscale heightmap into a relief map instantly!</li>
+        <li><strong>Seamless Tileable Textures:</strong> To wrap noise around a texture edge without a visible seam, map 2D coordinates <code>(u, v)</code> onto <strong>two circles inside 4D space</strong>: <code>(cos 2πu, sin 2πu, cos 2πv, sin 2πv)</code> and sample 4D Simplex noise!</li>
+        <li><strong>Blue Noise &amp; Poisson-Disc Sampling:</strong> White noise clumps randomly when placing trees or dithering gradients. <strong>Blue noise</strong> pushes samples evenly apart while staying organic—eliminating banding in 8-bit skies and unnatural forests.</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'noise-q1',
       'In Fractal Brownian Motion (fBM), what does increasing lacunarity from 2.0 to 3.0 do?',

@@ -20,6 +20,11 @@ export function highlightCode(code, lang = 'js') {
       comments.push(m);
       return `\x00C${comments.length - 1}\x00`;
     });
+  } else if (lang === 'sh' || lang === 'bash' || lang === 'toml') {
+    out = out.replace(/#.*$/gm, (m) => {
+      comments.push(m);
+      return `\x00C${comments.length - 1}\x00`;
+    });
   } else {
     out = out.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, (m) => {
       comments.push(m);

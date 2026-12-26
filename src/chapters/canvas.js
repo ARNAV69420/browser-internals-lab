@@ -319,6 +319,42 @@ export function render() {
       </div>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">2.5 Path2D, Color Gamuts, Alpha Traps &amp; OffscreenCanvas</h2>
+      <p>
+        Once your 2D graphics grow past simple demos, four browser internals become crucial for visual accuracy and rock-solid 60–120&nbsp;fps performance:
+      </p>
+      <ul>
+        <li><strong>Geometry Caching with <code>Path2D</code>:</strong> Building complex curves (maps, icons, gauges) with <code>ctx.beginPath()</code> re-parses path commands every frame. Construct <code>const gear = new Path2D(svgPathString)</code> once and reuse it with <code>ctx.fill(gear)</code> so the engine caches the tessellated vertices!</li>
+        <li><strong>Premultiplied vs. Straight Alpha:</strong> Internally, browsers store canvas pixels <em>premultiplied</em> (<code>[R·A, G·A, B·A, A]</code>) for faster blending. Calling <code>putImageData()</code> followed by <code>getImageData()</code> round-trips through division/rounding—so semi-transparent pixels like <code>rgba(255, 100, 50, 0.05)</code> can silently lose precision and drift in color!</li>
+        <li><strong>Wide-Gamut Display-P3:</strong> Standard sRGB misses ~25% of colors modern OLED phones and MacBooks can display. Pass <code>{ colorSpace: 'display-p3' }</code> to <code>getContext('2d')</code> to unlock vivid cyans, reds, and greens.</li>
+        <li><strong>Dirty-Rectangle Redraws:</strong> Instead of calling <code>clearRect(0, 0, w, h)</code> across a 4K canvas when only a cursor moves, compute the bounding box of what changed, clip via <code>ctx.rect(x, y, bw, bh); ctx.clip();</code>, and repaint just that patch.</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Offloading Canvas 2D rendering completely onto a Web Worker',
+      `// main.js — hand ownership of the canvas to a background thread!
+const canvas = document.querySelector('#scene');
+const offscreen = canvas.transferControlToOffscreen();
+const worker = new Worker('./render-worker.js');
+// Note the transfer list [offscreen] — zero copy ownership move!
+worker.postMessage({ canvas: offscreen, width: 800, height: 600 }, [offscreen]);
+
+// render-worker.js — runs even if the main thread is busy!
+self.onmessage = ({ data: { canvas, width, height } }) => {
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  function frame(t) {
+    ctx.fillRect((t * 0.1) % width, 40, 24, 24);
+    requestAnimationFrame(frame); // works inside Workers too!
+  }
+  requestAnimationFrame(frame);
+};`,
+      'js'
+    )}
+
     ${quizHtml(
       'canvas-q1',
       'Why is a Canvas 2D backing store scaled by devicePixelRatio instead of only setting CSS width and height?',

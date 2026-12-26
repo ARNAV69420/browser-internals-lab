@@ -226,6 +226,17 @@ await writer.write(new Uint8Array([1, 42, 99]));`,
       `<p>Mobile switches from Wi-Fi to 5G frequently leave TCP sockets "half-open"—neither side notices until sending fails. Servers send RFC 6455 <strong>Ping (<code>0x9</code>)</strong> control frames every 20–30 seconds; browsers automatically reply with <strong>Pong (<code>0xA</code>)</strong> at the protocol layer (even if JavaScript is busy!). If no Pong arrives within a timeout, the server cleanly closes and frees the socket.</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">11.4 Extended Lengths, Backpressure &amp; Horizontal Scaling</h2>
+      <ul>
+        <li><strong>RFC 6455 Payload Length Tiers:</strong> The 7-bit length field handles tiny messages directly (<code>0–125 bytes</code>). Value <strong><code>126</code></strong> signals that the next <strong>2 bytes</strong> hold a 16-bit length (up to 65&nbsp;KiB). Value <strong><code>127</code></strong> signals the next <strong>8 bytes</strong> hold a 64-bit length—allowing gigabyte binary frames inside the exact same protocol!</li>
+        <li><strong>Backpressure (<code>ws.bufferedAmount</code>):</strong> Streaming 60 frames/sec to a user on a slow 3G train silently piles unsent megabytes into RAM until the tab or server crashes with OOM. Always check <code>if (ws.bufferedAmount &lt; MAX_BUF) ws.send(chunk)</code> (dropping or coalescing stale state frames when congested!).</li>
+        <li><strong>Compression &amp; Security (<code>permessage-deflate</code>):</strong> Cuts repetitive JSON bandwidth by 60–80%, but watch CPU cost under thousands of connections—and never compress secret cookies alongside attacker-controlled text (CRIME/BREACH length-oracle risk).</li>
+        <li><strong>Scaling Beyond 1 Server:</strong> Unlike stateless REST APIs, every client holds a live TCP socket pinned to <em>one</em> backend node. Scale horizontally by putting a fast Pub/Sub backplane (<strong>Redis Streams, NATS, or Kafka</strong>) behind your WebSocket fleet so Server A can broadcast messages to users connected to Server B!</li>
+        <li><strong>QUIC Connection Migration (WebTransport):</strong> Every QUIC connection carries a cryptographic <strong>Connection ID</strong> instead of relying solely on <code>(IP, port)</code>. Walk out of your house switching from Wi-Fi to 5G and a WebTransport session keeps flowing without dropping or redoing the TLS handshake!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'ws-q1',
       'Why does WebTransport (HTTP/3 over QUIC) handle packet loss better than a WebSocket (TCP) when sending independent real-time streams?',

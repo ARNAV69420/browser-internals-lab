@@ -319,6 +319,75 @@ console.log(buffer.byteLength); // 0 — buffer is now neutered on main thread!`
       </p>
     </div>
 
+    <div class="prose">
+      <h2 class="section-heading">4.5 Lock-Free Ring Buffers, Atomics.wait() &amp; Worker Pool Design</h2>
+      <p>
+        For ultra-low-latency streaming (like feeding synthesized samples to an <code>AudioWorklet</code> or telemetry from a game loop), even <code>postMessage()</code> allocates message wrappers and triggers event-loop dispatch. High-performance apps instead build a <strong>Single-Producer Single-Consumer (SPSC) Ring Buffer</strong> directly inside a <code>SharedArrayBuffer</code>:
+      </p>
+      <ul>
+        <li>Store a fixed circular array of slots plus two atomic integer indices: <strong><code>head</code></strong> (written only by producer) and <strong><code>tail</code></strong> (written only by consumer).</li>
+        <li>Write payload bytes, then publish the new index with <strong><code>Atomics.store(ctrl, HEAD, next)</code></strong> (acting as a memory release fence so the consumer never sees half-written data!).</li>
+        <li><strong>Zero allocations, zero GC pauses, zero mutex locks!</strong></li>
+      </ul>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Atomic API</th>
+              <th>Where Allowed?</th>
+              <th>Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>Atomics.wait(i32, idx, val)</code></strong></td>
+              <td>Workers only (<strong>throws on main thread!</strong>)</td>
+              <td>Sleeps the OS thread with 0% CPU until another thread calls <code>Atomics.notify()</code>.</td>
+            </tr>
+            <tr>
+              <td><strong><code>Atomics.waitAsync(...)</code></strong></td>
+              <td>Main thread &amp; Workers</td>
+              <td>Returns a <code>Promise</code> that resolves on notify—non-blocking coordination for UI!</td>
+            </tr>
+            <tr>
+              <td><strong><code>Atomics.compareExchange(...)</code></strong></td>
+              <td>Both</td>
+              <td>Fundamental CAS primitive for building spinlocks, mutexes &amp; lock-free stacks.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Worker Startup &amp; Pool Sizing:</strong> Spawning a brand-new <code>new Worker()</code> costs <strong>~10–40&nbsp;ms</strong> and ~2–10&nbsp;MiB of RAM per V8 isolate—so never spawn one per click! Pre-warm a reusable pool sized to <code>Math.max(1, (navigator.hardwareConcurrency || 4) - 1)</code> (reserving 1 core for the main thread and compositor).
+      </p>
+    </div>
+
+    ${codeWell(
+      'Minimal SPSC Ring Buffer publish / consume over SharedArrayBuffer',
+      `// Shared layout: ctrl = Int32Array(sab, 0, 2) [HEAD, TAIL]; data = Float32Array(sab, 8, CAP)
+const HEAD = 0, TAIL = 1;
+
+// Producer thread:
+function tryPush(val) {
+  const head = Atomics.load(ctrl, HEAD);
+  const next = (head + 1) % CAP;
+  if (next === Atomics.load(ctrl, TAIL)) return false; // buffer full!
+  data[head] = val;
+  Atomics.store(ctrl, HEAD, next); // release fence: value visible before HEAD advances
+  return true;
+}
+
+// Consumer thread:
+function tryPop() {
+  const tail = Atomics.load(ctrl, TAIL);
+  if (tail === Atomics.load(ctrl, HEAD)) return null;  // buffer empty
+  const val = data[tail];
+  Atomics.store(ctrl, TAIL, (tail + 1) % CAP);
+  return val;
+}`,
+      'js'
+    )}
+
     ${quizHtml(
       'workers-q1',
       'What happens to buffer.byteLength on the main thread immediately after calling worker.postMessage(buffer, [buffer])?',

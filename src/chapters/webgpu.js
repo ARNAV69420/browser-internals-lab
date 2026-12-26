@@ -220,6 +220,76 @@ device.queue.submit([encoder.finish()]);`,
       `<p>Large Language Models spend ~95% of inference time multiplying huge matrices (<code>C = A × B</code>). WebGPU compute shaders tile those matrices into fast <code>var&lt;workgroup&gt;</code> shared memory blocks so hundreds of threads reuse each weight from SRAM instead of hitting slow VRAM—bringing multi-billion-parameter LLMs and Whisper speech recognition straight into a browser tab with zero server costs.</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">9.3 WGSL Alignment Traps, Staging Readback &amp; Error Scopes</h2>
+      <p>
+        The single most frustrating bug when learning WebGPU is silent garbage data caused by <strong>GPU struct alignment rules</strong>. Unlike tightly packed JS arrays, WGSL enforces strict hardware byte alignments:
+      </p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>WGSL Type</th>
+              <th>Size</th>
+              <th>Required Alignment</th>
+              <th>Common Trap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>f32</code> / <code>u32</code></td>
+              <td>4 B</td>
+              <td>4 B</td>
+              <td>Safe anywhere</td>
+            </tr>
+            <tr>
+              <td><code>vec2&lt;f32&gt;</code></td>
+              <td>8 B</td>
+              <td>8 B</td>
+              <td>Must start at multiple of 8 bytes</td>
+            </tr>
+            <tr>
+              <td><strong><code>vec3&lt;f32&gt;</code></strong></td>
+              <td>12 B</td>
+              <td><strong>16 B!</strong></td>
+              <td>Adds 4 invisible padding bytes—often breaks tightly packed JS <code>Float32Array</code>s!</td>
+            </tr>
+            <tr>
+              <td><code>vec4&lt;f32&gt;</code></td>
+              <td>16 B</td>
+              <td>16 B</td>
+              <td>Cleanest choice for GPU structs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Why Reading GPU Memory Is Async:</strong> GPU buffers live across the PCIe bus (or unified memory) while the GPU executes queued commands asynchronously. To inspect results in JS, you copy into a separate <code>COPY_DST | MAP_READ</code> <strong>staging buffer</strong> and <code>await staging.mapAsync(GPUMapMode.READ)</code> so the main thread never stalls waiting for the GPU pipeline to drain!</li>
+        <li><strong>Storage vs. Uniform Buffers:</strong> <code>uniform</code> buffers are tiny (typically 64&nbsp;KiB max) and cached read-only across all threads; <code>storage</code> buffers hold gigabytes (128&nbsp;MiB+ minimum limit) and support <code>read_write</code> access in compute shaders.</li>
+        <li><strong>Memory Coalescing:</strong> When 32 consecutive threads read <code>data[i]</code> (adjacent addresses), the GPU merges all 32 reads into <strong>1 memory transaction</strong>! Strided or random lookups multiply memory traffic by up to 32×.</li>
+      </ul>
+    </div>
+
+    ${codeWell(
+      'Async staging buffer readback + explicit validation error scope',
+      `device.pushErrorScope('validation');
+// ... encode & submit compute pass ...
+const readback = device.createBuffer({
+  size: byteSize,
+  usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+});
+encoder.copyBufferToBuffer(gpuBuffer, 0, readback, 0, byteSize);
+device.queue.submit([encoder.finish()]);
+
+await readback.mapAsync(GPUMapMode.READ);
+const result = new Float32Array(readback.getMappedRange().slice(0));
+readback.unmap();
+
+const err = await device.popErrorScope();
+if (err) console.error('WebGPU validation error:', err.message);`,
+      'js'
+    )}
+
     ${quizHtml(
       'webgpu-q1',
       'If a WebGPU compute shader uses @workgroup_size(64) and you need to process 130 elements, what must you pass to dispatchWorkgroups() and check inside the shader?',

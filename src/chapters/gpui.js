@@ -266,6 +266,37 @@ impl Render for Counter {
       `<p>This is the honest trade-off of GPU-first UI engines! Because there is no HTML DOM, the OS doesn't automatically know where buttons, inputs, or paragraphs live. Frameworks like GPUI, Flutter, and egui bridge this by building an explicit accessibility tree (via <strong>AccessKit</strong> on desktop) alongside their paint pass. And because GPUI compiles cleanly to Rust + Metal/Vulkan/WGPU, the exact same principles also run in browsers via <strong>WebGPU / WebGL</strong>!</p>`
     )}
 
+    <div class="prose">
+      <h2 class="section-heading">8.4 Inside the GPU Instance Buffer, Subpixel Text &amp; Hitboxes</h2>
+      <p>
+        Every rounded rectangle you see in a GPUI window is literally a compact C-layout struct (<code>#[repr(C)]</code>) appended directly to a GPU vertex/storage buffer during the <code>paint</code> phase:
+      </p>
+    </div>
+
+    ${codeWell(
+      'Conceptual #[repr(C)] Quad instance sent to Metal / Vulkan / WebGPU',
+      `#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GpuQuad {
+    pub bounds: [f32; 4],        // x, y, width, height (16 bytes)
+    pub content_mask: [f32; 4],  // parent scroll/overflow clip rect (16 bytes)
+    pub background: [f32; 4],    // linear-space RGBA fill (16 bytes)
+    pub border_color: [f32; 4],  // linear-space RGBA border (16 bytes)
+    pub corner_radii: [f32; 4],  // top-left, top-right, bottom-right, bottom-left (16 bytes)
+    pub border_widths: [f32; 4], // top, right, bottom, left (16 bytes)
+    // Total: 96 bytes per UI widget! 1,000 cards = only 96 KiB uploaded per frame!
+}`,
+      'rust'
+    )}
+
+    <div class="prose">
+      <ul>
+        <li><strong>Subpixel &amp; Gamma-Correct Text:</strong> On standard LCD monitors, each pixel consists of tiny <strong>R | G | B</strong> stripes. Rasterizing glyphs at 3× horizontal resolution gives 3× sharper curves on small 12&nbsp;px code! Blending text in <em>linear light</em> (not raw sRGB) prevents dark text on light paper from looking artificially thin or light-on-dark from blooming.</li>
+        <li><strong>Hitbox Resolution in <code>prepaint</code>:</strong> Because UI elements have no DOM nodes, each clickable region inserts an opaque/transparent <code>Hitbox</code> rect into a flat list during <code>prepaint</code>. On mouse click, GPUI walks that list <strong>backward</strong> (topmost Z-layer first!) until a rect matches the cursor—O(n) over visible hitboxes, zero tree pointer chasing.</li>
+        <li><strong>Scroll Clipping Without Masks:</strong> Instead of re-allocating expensive stencil buffers for every nested scrollable pane, every <code>GpuQuad</code> simply carries its parent's <code>content_mask</code> rectangle. The fragment shader discards any pixel outside that rect in 1 comparison!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'gpui-q1',
       'How does a GPU-first framework like GPUI render 1,000 crisp rounded buttons with drop shadows without issuing 1,000 separate draw calls?',
