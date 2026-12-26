@@ -1,4 +1,5 @@
 import { fitCanvas } from '../components/ui.js';
+import { getTargetHz } from '../components/refreshRate.js';
 
 export const meta = {
   id: 'home',
@@ -270,7 +271,8 @@ export function mount(container, cleanup) {
     ctx.stroke();
 
     if (fpsEl && Math.floor(now / 250) !== Math.floor((now - dt) / 250)) {
-      fpsEl.textContent = `${Math.round(1000 / Math.max(smoothDt, 1))} fps · drag or hover`;
+      const fps = Math.round(1000 / Math.max(smoothDt, 1));
+      fpsEl.textContent = `${fps} fps · ${getTargetHz()} Hz target`;
     }
 
     rafId = requestAnimationFrame(draw);

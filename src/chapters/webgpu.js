@@ -431,12 +431,19 @@ export function mount(container, cleanup) {
   pCtx.fillStyle = '#111316';
   pCtx.fillRect(0, 0, PW, PH);
 
+  let lastNow = performance.now();
+
   function tick(now) {
     if (!alive) return;
+    const dtSec = Math.min(Math.max((now - lastNow) * 0.001, 0.001), 0.05);
+    lastNow = now;
+    const dtScale = dtSec * 60; // identical visual speed on 60 Hz, 120 Hz, and 144 Hz
     const t = now * 0.0005;
-    pCtx.fillStyle = `rgba(17, 19, 22, ${(1 - trail).toFixed(2)})`;
+    const fadeAlpha = 1 - Math.pow(trail, dtScale);
+    pCtx.fillStyle = `rgba(17, 19, 22, ${fadeAlpha.toFixed(3)})`;
     pCtx.fillRect(0, 0, PW, PH);
 
+    const damp = Math.pow(0.96, dtScale);
     for (let i = 0; i < pCount; i++) {
       let x = px[i], y = py[i], ax = 0, ay = 0;
       const nx = x * 0.011, ny = y * 0.011;
@@ -457,10 +464,10 @@ export function mount(container, cleanup) {
         ay += (dx / d2) * 160;
       }
 
-      vx[i] = (vx[i] + ax) * 0.96;
-      vy[i] = (vy[i] + ay) * 0.96;
-      x += vx[i];
-      y += vy[i];
+      vx[i] = (vx[i] + ax * dtScale) * damp;
+      vy[i] = (vy[i] + ay * dtScale) * damp;
+      x += vx[i] * dtScale;
+      y += vy[i] * dtScale;
       if (x < 0) x += PW; else if (x >= PW) x -= PW;
       if (y < 0) y += PH; else if (y >= PH) y -= PH;
       px[i] = x; py[i] = y;

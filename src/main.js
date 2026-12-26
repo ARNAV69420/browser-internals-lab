@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/labs.css';
 
 import { bindQuizzes, createCleanupRegistry } from './components/ui.js';
+import { detectRefreshRate } from './components/refreshRate.js';
 import * as home from './chapters/home.js';
 import * as pipeline from './chapters/pipeline.js';
 import * as workers from './chapters/workers.js';
@@ -321,5 +322,6 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' && idx > 0) navigate(METAS[idx - 1].id);
 });
 
+detectRefreshRate();
 const initial = location.hash.replace(/^#/, '') || 'home';
 navigate(initial, false);

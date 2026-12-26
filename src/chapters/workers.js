@@ -1,4 +1,5 @@
 import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
+import { getFrameBudgetMs, getTargetHz } from '../components/refreshRate.js';
 
 export const meta = {
   id: 'workers',
@@ -440,29 +441,30 @@ export function mount(container, cleanup) {
     ctx.beginPath(); ctx.arc(px, py, 96, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
     ctx.strokeStyle = '#e6e2d8'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bobX, bobY); ctx.stroke();
-    ctx.fillStyle = dt > 40 ? '#e0623f' : '#4fb096';
+    const targetHz = getTargetHz();
+    const budgetMs = getFrameBudgetMs();
+    ctx.fillStyle = dt > budgetMs * 2.4 ? '#e0623f' : '#4fb096';
     ctx.beginPath(); ctx.arc(bobX, bobY, 12, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#9b9589';
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('60 FPS GAUGE', px, 152);
+    ctx.fillText(`${targetHz} HZ GAUGE`, px, 152);
 
     // Right: Frame delta bar oscilloscope
-    const ox = 185, ow = w - 205, oy = 140, maxMs = 66;
-    // 16.67ms budget line
-    const y16 = oy - (16.67 / maxMs) * 112;
+    const ox = 185, ow = w - 205, oy = 140, maxMs = targetHz >= 120 ? 40 : 66;
+    const yBudget = oy - (budgetMs / maxMs) * 112;
     ctx.strokeStyle = 'rgba(79, 176, 150, 0.45)';
     ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(ox, y16); ctx.lineTo(ox + ow, y16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, yBudget); ctx.lineTo(ox + ow, yBudget); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#6db8a3';
     ctx.textAlign = 'left';
-    ctx.fillText('16.7ms budget', ox + 4, y16 - 5);
+    ctx.fillText(`${budgetMs.toFixed(1)}ms budget (${targetHz}Hz)`, ox + 4, yBudget - 5);
 
     const bw = ow / frameDeltas.length;
     frameDeltas.forEach((d, i) => {
       const barH = Math.max(2, (Math.min(d, maxMs) / maxMs) * 112);
-      ctx.fillStyle = d < 22 ? '#4fb096' : d < 40 ? '#d9a441' : '#d45a35';
+      ctx.fillStyle = d <= budgetMs * 1.3 ? '#4fb096' : d <= budgetMs * 2.4 ? '#d9a441' : '#d45a35';
       ctx.fillRect(ox + i * bw, oy - barH, Math.max(1.5, bw - 1), barH);
     });
 

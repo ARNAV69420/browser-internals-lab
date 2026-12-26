@@ -1,4 +1,5 @@
 import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
+import { getFrameBudgetMs, getTargetHz } from '../components/refreshRate.js';
 
 export const meta = {
   id: 'pipeline',
@@ -227,6 +228,181 @@ cards.forEach((el, i) => {
       1,
       'Interleaving style writes with geometric reads invalidates layout and forces the engine to flush pending layout calculations immediately on every iteration (layout thrashing). Batch all reads first, then all writes.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">1.5 Full Anatomy of a Single Browser Frame (VSync → Scanout)</h2>
+      <p>
+        Earlier we summarized the pixel pipeline as <em>Style → Layout → Paint → Composite</em>. Under the hood inside Chromium/Blink, WebKit, and Gecko, a single frame is actually a choreographed relay race spanning <strong>four separate thread pools and processes</strong>—designed so that even if your JavaScript stalls, scrolling and GPU-composited animations can often stay silky smooth at 60–120&nbsp;Hz.
+      </p>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 840 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Multi-thread browser frame pipeline diagram">
+        <g font-family="JetBrains Mono, monospace" font-size="10">
+          <!-- Swimlane labels -->
+          <text x="12" y="42" fill="#1b4d6b" font-weight="600">MAIN THREAD</text>
+          <text x="12" y="55" fill="#767066" font-size="8.5">(JS + DOM + Layout)</text>
+          <line x1="12" y1="74" x2="828" y2="74" stroke="#e2ddd2"/>
+
+          <text x="12" y="106" fill="#9a6510" font-weight="600">COMPOSITOR</text>
+          <text x="12" y="119" fill="#767066" font-size="8.5">(Scroll + Layers)</text>
+          <line x1="12" y1="138" x2="828" y2="138" stroke="#e2ddd2"/>
+
+          <text x="12" y="168" fill="#1f6e5c" font-weight="600">RASTER / TILES</text>
+          <text x="12" y="181" fill="#767066" font-size="8.5">(Worker Pool)</text>
+          <line x1="12" y1="198" x2="828" y2="198" stroke="#e2ddd2"/>
+
+          <text x="12" y="224" fill="#b84a27" font-weight="600">GPU PROCESS</text>
+
+          <!-- VSync ticks -->
+          <line x1="150" y1="12" x2="150" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
+          <text x="150" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N (0 ms)</text>
+          <line x1="812" y1="12" x2="812" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
+          <text x="772" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N+1 (8.3 / 16.7 ms)</text>
+
+          <!-- Main Thread Stages -->
+          <rect x="158" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="192" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Input</text>
+          <text x="192" y="54" text-anchor="middle" fill="#4a463f" font-size="8">coalesced</text>
+
+          <rect x="232" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="266" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">rAF</text>
+          <text x="266" y="54" text-anchor="middle" fill="#4a463f" font-size="8">callbacks</text>
+
+          <rect x="306" y="26" width="76" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="344" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Style</text>
+          <text x="344" y="54" text-anchor="middle" fill="#4a463f" font-size="8">CSS match</text>
+
+          <rect x="388" y="26" width="78" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="427" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Layout</text>
+          <text x="427" y="54" text-anchor="middle" fill="#4a463f" font-size="8">box tree</text>
+
+          <rect x="472" y="26" width="90" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="517" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Paint</text>
+          <text x="517" y="54" text-anchor="middle" fill="#4a463f" font-size="8">display list</text>
+
+          <!-- Commit arrow down to Compositor -->
+          <path d="M562 44 H582 V104 H588" fill="none" stroke="#4a463f" stroke-width="1.5"/>
+          <polygon points="586,100 594,104 586,108" fill="#4a463f"/>
+          <text x="576" y="88" text-anchor="middle" fill="#4a463f" font-size="8">Commit</text>
+
+          <!-- Compositor Lane -->
+          <rect x="596" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="642" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Tile &amp; Cull</text>
+          <text x="642" y="116" text-anchor="middle" fill="#4a463f" font-size="8">256×256 tiles</text>
+
+          <rect x="708" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="754" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Draw Quads</text>
+          <text x="754" y="116" text-anchor="middle" fill="#4a463f" font-size="8">active tree</text>
+
+          <!-- Compositor to Raster -->
+          <path d="M642 124 V148" stroke="#1f6e5c" stroke-width="1.5"/>
+          <polygon points="638,146 642,153 646,146" fill="#1f6e5c"/>
+
+          <!-- Raster Lane -->
+          <rect x="578" y="154" width="128" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
+          <text x="642" y="174" text-anchor="middle" fill="#1f6e5c" font-weight="600">Skia → GPU Textures</text>
+
+          <path d="M706 170 H754 V127" fill="none" stroke="#1f6e5c" stroke-width="1.4"/>
+          <polygon points="750,129 754,123 758,129" fill="#1f6e5c"/>
+
+          <!-- Draw Quads to GPU -->
+          <path d="M754 124 V206" stroke="#b84a27" stroke-width="1.5"/>
+          <polygon points="750,204 754,210 758,204" fill="#b84a27"/>
+
+          <!-- GPU Lane -->
+          <rect x="652" y="210" width="152" height="24" rx="4" fill="#f7eae4" stroke="#b84a27"/>
+          <text x="728" y="226" text-anchor="middle" fill="#b84a27" font-weight="600">Composite → Swap Buffer</text>
+        </g>
+      </svg>
+      <div class="diagram-caption">In real browsers, the Compositor and GPU process run pipelined—drawing frame N−1 onto the monitor while the Main Thread builds frame N!</div>
+    </div>
+
+    <div class="prose">
+      <h3 class="sub-heading">Stage-by-Stage Breakdown (All 9 Steps)</h3>
+      <ol>
+        <li>
+          <strong>VSync Hardware Interrupt &amp; <code>BeginMainFrame</code>:</strong> Your monitor emits a periodic heartbeat (<strong>VSync</strong>)—every <code>16.67&nbsp;ms</code> on 60&nbsp;Hz panels, or every <strong><code>8.33&nbsp;ms</code> on 120&nbsp;Hz ProMotion/gaming panels</strong>. The browser's frame scheduler sends a <code>BeginMainFrame</code> signal at the start of the interval. If the frame misses the deadline, the monitor simply re-displays the previous buffer—what your eyes perceive as stutter or <em>jank</em>. (This handbook automatically detects 120&nbsp;Hz displays and falls back to 60&nbsp;Hz on standard monitors!)
+        </li>
+        <li>
+          <strong>Input Event Coalescing:</strong> Gaming mice and Apple Pencils report positions at 240–1000&nbsp;Hz. Rather than firing <code>pointermove</code> 8 times inside one frame and wasting layout work, the browser <em>coalesces</em> continuous events into a single frame-aligned callback just before <code>rAF</code>. Drawing apps that need every raw sample can still call <code>event.getCoalescedEvents()</code>.
+        </li>
+        <li>
+          <strong>The Spec's "Update the Rendering" Order:</strong> Inside the frame step, the browser executes callbacks in a strict order:
+          <em>input events → <code>requestAnimationFrame</code> callbacks → Style &amp; Layout → <code>ResizeObserver</code> notifications (re-runs Layout if an observer changes sizes!) → <code>IntersectionObserver</code> callbacks → Paint</em>.
+        </li>
+        <li>
+          <strong>Style Recalculation (Selector Matching):</strong> The engine walks dirty DOM subtrees and evaluates CSS selectors <strong>from right to left</strong>! A selector like <code>.nav .card ul li a</code> first grabs <em>every</em> <code>&lt;a&gt;</code> element, then walks up its ancestors to verify the chain. Engines bucket rules by rightmost tag/class/ID into a fast hash table (<code>RuleSet</code>), and compute final resolved values (converting <code>em</code>, <code>rem</code>, <code>%</code>, and CSS variables) into a <code>ComputedStyle</code> tree.
+        </li>
+        <li>
+          <strong>Layout / Reflow (Geometry &amp; Constraint Solving):</strong> Walks the Layout Tree (excluding <code>display: none</code>, including <code>::before</code>/<code>::after</code>!) and runs formatting contexts—Block (BFC), Inline (IFC), Flex, Grid, and Table—to compute exact <code>x, y, width, height</code> boxes and line-wrapped text runs. Modern engines like Chromium's <strong>LayoutNG</strong> build <em>immutable fragment trees</em> so unchanged subtrees can be cached and reused across frames. Notice: changing <code>width</code> of one parent box propagates dirty bits down to children and sometimes up to siblings!
+        </li>
+        <li>
+          <strong>Pre-Paint &amp; Paint (Display Lists, <em>Not</em> Pixels!):</strong> Here is the biggest misconception in web engineering: <strong>Paint does NOT draw pixels!</strong> Instead, Paint builds four tiny <strong>Property Trees</strong> (<em>Transform, Clip, Effect, Scroll</em>) and records a lightweight vector command log (called a <em>Display List</em> / <code>SkPicture</code>)—essentially instructions like <code>drawRect(10, 20, 100, 40, #1b4d6b)</code> and <code>drawTextRun("Hello", font)</code>. Recording vector commands is orders of magnitude faster than shading millions of pixels on the CPU.
+        </li>
+        <li>
+          <strong>Commit (Main Thread → Compositor Thread):</strong> The Main Thread freezes a copy of the Display Lists, Layer List, and Property Trees and hands them atomically to the <strong>Compositor Thread</strong> (a <em>Commit</em>). Once committed, the Main Thread is immediately free to start executing JavaScript for the <em>next</em> frame!
+        </li>
+        <li>
+          <strong>Tiling &amp; Rasterization (Thread Pool):</strong> A web page can be 20,000 pixels tall—far too big to rasterize into one VRAM texture. The Compositor splits each layer into fixed squares (typically <strong><code>256×256</code> or <code>512×512</code> tiles</strong>), sorts them by distance from the visible viewport, and sends their Display List slices to raster worker threads. Using Skia (on CPU or GPU via Ganesh/Graphite), those threads turn vector draw commands into actual RGBA bitmap textures. Scroll faster than raster threads can keep up and you briefly see white/blank rectangles—known as <em>checkerboarding</em>!
+        </li>
+        <li>
+          <strong>Draw Quads, GPU Composite &amp; Double/Triple Buffering:</strong> The Compositor emits a flat list of <code>DrawQuad</code> structs referencing finished tile textures, plus each layer's current transform matrix and opacity. The <strong>GPU Process</strong> replays those quads via Metal / Vulkan / Direct3D&nbsp;12 into a hidden <strong>Back Buffer</strong>. At the exact VSync instant, the display swaps the Back Buffer and Front Buffer atomically so the user never sees a half-drawn screen (<em>screen tearing</em>). Many browsers use <strong>triple buffering</strong> (1 front + 2 back buffers) so the GPU stays busy without waiting idle for scanout.
+        </li>
+      </ol>
+
+      <h3 class="sub-heading">Why Scrolling &amp; <code>transform</code> Stay 120&nbsp;fps When JS Freezes</h3>
+      <p>
+        Because the Compositor Thread owns its own copy of the <strong>Transform</strong>, <strong>Scroll</strong>, and <strong>Effect</strong> property trees plus already-rasterized GPU tiles, scrolling a page or running a CSS <code>transform</code> / <code>opacity</code> animation <strong>never waits for the Main Thread!</strong> The Compositor simply updates one matrix number on its own thread and tells the GPU process to re-composite existing textures—zero Style, zero Layout, zero Paint, zero Raster!
+      </p>
+
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Change Made in CSS/JS</th>
+              <th>Stages Triggered</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>transform</code>, <code>opacity</code>, <code>clip-path</code> (composited)</strong></td>
+              <td>Commit → Composite only</td>
+              <td>Just mutates a Property Tree node on the Compositor—reuses existing rasterized tiles!</td>
+            </tr>
+            <tr>
+              <td><strong><code>color</code>, <code>background</code>, <code>box-shadow</code></strong></td>
+              <td>Style → Paint → Raster → Composite</td>
+              <td>Box size didn't change, so Layout is skipped; only Display List &amp; affected tiles re-raster.</td>
+            </tr>
+            <tr>
+              <td><strong><code>width</code>, <code>height</code>, <code>top</code>, <code>left</code>, <code>font-size</code></strong></td>
+              <td>Style → <strong>Layout</strong> → Paint → Raster → Composite</td>
+              <td>Changes box geometry, forcing recalculation of neighboring elements and text wraps.</td>
+            </tr>
+            <tr>
+              <td><strong>Read <code>offsetHeight</code> right after write</strong></td>
+              <td><strong>Immediate Synchronous Layout</strong></td>
+              <td>Flushes Style + Layout inline right inside your JS function instead of batching at frame end.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${quizHtml(
+      'pipe-q2',
+      'What does the browser’s Paint stage actually produce on the Main Thread?',
+      [
+        'Final RGBA bitmap pixels copied straight onto the physical monitor',
+        'A vector Display List of drawing commands (plus Property Trees) that Raster threads later turn into tile textures',
+        'Compiled GLSL vertex and fragment shader source code',
+        'A fresh clone of the entire HTML DOM tree',
+      ],
+      1,
+      'Paint records lightweight vector instructions (like drawRect and drawTextRun) into a Display List. Separate Raster threads turn visible 256×256/512×512 tile slices into actual GPU bitmap textures later.'
+    )}
   `;
 }
 
@@ -298,6 +474,7 @@ export function mount(container, cleanup) {
     });
   });
 
+  let smoothDt = getFrameBudgetMs();
   function tick(now) {
     if (!alive) return;
     const arenaW = Math.max(200, arena.clientWidth - 20);
@@ -324,6 +501,10 @@ export function mount(container, cleanup) {
     const workMs = performance.now() - w0;
     const dt = Math.max(1, now - lastT);
     lastT = now;
+    smoothDt = smoothDt * 0.88 + Math.min(dt, 60) * 0.12;
+    const targetHz = getTargetHz();
+    const budgetMs = getFrameBudgetMs();
+
     hist.push(Math.min(workMs, 40));
     if (hist.length > 100) hist.shift();
 
@@ -331,21 +512,24 @@ export function mount(container, cleanup) {
     ctx.fillStyle = '#111316';
     ctx.fillRect(0, 0, w, h);
     const bw = w / hist.length;
-    const lineY = h - (16.67 / 40) * (h - 12);
-    ctx.strokeStyle = 'rgba(79,176,150,0.4)';
+    const lineY = h - (budgetMs / 40) * (h - 12);
+    ctx.strokeStyle = 'rgba(79,176,150,0.45)';
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(w, lineY); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = '#6db8a3';
+    ctx.font = '9.5px "JetBrains Mono", monospace';
+    ctx.fillText(`${budgetMs.toFixed(2)}ms (${targetHz}Hz)`, 6, Math.max(11, lineY - 4));
     hist.forEach((v, idx) => {
       const bh = Math.max(2, (v / 40) * (h - 12));
-      ctx.fillStyle = v < 4 ? '#4fb096' : v < 16.7 ? '#d9a441' : '#d45a35';
+      ctx.fillStyle = v < budgetMs * 0.45 ? '#4fb096' : v < budgetMs ? '#d9a441' : '#d45a35';
       ctx.fillRect(idx * bw, h - bh, Math.max(1.5, bw - 1), bh);
     });
 
     if (Math.floor(now / 180) !== Math.floor((now - dt) / 180)) {
       workEl.textContent = `${workMs.toFixed(2)} ms`;
-      workEl.className = 'metric-value ' + (workMs < 4 ? 'teal' : workMs < 14 ? 'ochre' : 'warn');
-      fpsEl.textContent = `${Math.min(60, Math.round(1000 / dt))} fps`;
+      workEl.className = 'metric-value ' + (workMs < budgetMs * 0.45 ? 'teal' : workMs < budgetMs ? 'ochre' : 'warn');
+      fpsEl.textContent = `${Math.round(1000 / Math.max(smoothDt, 1))} fps (${targetHz}Hz)`;
     }
 
     rafId = requestAnimationFrame(tick);
