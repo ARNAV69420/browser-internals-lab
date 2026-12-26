@@ -277,7 +277,7 @@ export function render() {
         <div class="split-lab">
           <div>
             <div class="lab-stage" style="cursor:move;">
-              <canvas id="gl-canvas" width="460" height="320"></canvas>
+              <canvas id="gl-canvas" class="touch-canvas" width="460" height="320"></canvas>
             </div>
             <div class="controls-grid" style="margin-top:0.85rem;padding-top:0.75rem">
               <div class="control-item">
@@ -289,7 +289,7 @@ export function render() {
                 <input type="range" id="gl-scale" min="0.5" max="2.2" step="0.05" value="1.0" />
               </div>
             </div>
-            <div class="lab-caption">Move your cursor over the shader viewport to drive the <code>u_mouse</code> uniform (orbits the camera in 3D SDF mode).</div>
+            <div class="lab-caption">Drag (touch/mouse) or move your cursor over the shader viewport to drive the <code>u_mouse</code> uniform (orbits the camera in 3D SDF mode).</div>
           </div>
 
           <div class="shader-editor-wrap">
@@ -328,7 +328,7 @@ export function render() {
       </div>
       <div class="lab-body">
         <div class="lab-stage" style="cursor:grab;">
-          <canvas id="bary-canvas" width="680" height="310"></canvas>
+          <canvas id="bary-canvas" class="touch-canvas" width="680" height="310"></canvas>
         </div>
         <div class="metrics-row">
           <div class="metric-box">
@@ -507,11 +507,32 @@ export function mount(container, cleanup) {
       });
     });
 
-    glCanvas.addEventListener('pointermove', (e) => {
+    function updateGLMouse(e) {
       const r = glCanvas.getBoundingClientRect();
-      mouseX = (e.clientX - r.left) / r.width;
-      mouseY = 1.0 - (e.clientY - r.top) / r.height;
+      if (!r.width || !r.height) return;
+      mouseX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      mouseY = Math.max(0, Math.min(1, 1.0 - (e.clientY - r.top) / r.height));
+    }
+
+    let glDragging = false;
+    glCanvas.addEventListener('pointerdown', (e) => {
+      glDragging = true;
+      try { glCanvas.setPointerCapture(e.pointerId); } catch {}
+      updateGLMouse(e);
+      e.preventDefault();
     });
+    glCanvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' || glDragging) {
+        updateGLMouse(e);
+        if (glDragging) e.preventDefault();
+      }
+    });
+    const endGLDrag = (e) => {
+      glDragging = false;
+      try { glCanvas.releasePointerCapture(e.pointerId); } catch {}
+    };
+    glCanvas.addEventListener('pointerup', endGLDrag);
+    glCanvas.addEventListener('pointercancel', endGLDrag);
 
     container.querySelector('#gl-speed').addEventListener('input', (e) => {
       speed = Number(e.target.value);
@@ -636,8 +657,12 @@ export function mount(container, cleanup) {
 
   bCanvas.addEventListener('pointerdown', (e) => {
     const p = canvasPt(e);
-    dragging = verts.findIndex((v) => Math.hypot(v.x - p.x, v.y - p.y) < 18);
-    if (dragging >= 0) bCanvas.setPointerCapture(e.pointerId);
+    const hitR = e.pointerType === 'mouse' ? 20 : 36;
+    dragging = verts.findIndex((v) => Math.hypot(v.x - p.x, v.y - p.y) < hitR);
+    probe = p;
+    try { bCanvas.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault();
+    drawBary();
   });
   bCanvas.addEventListener('pointermove', (e) => {
     const p = canvasPt(e);
@@ -645,10 +670,16 @@ export function mount(container, cleanup) {
     if (dragging >= 0) {
       verts[dragging].x = Math.max(18, Math.min(BW - 18, p.x));
       verts[dragging].y = Math.max(18, Math.min(BH - 18, p.y));
+      e.preventDefault();
     }
     drawBary();
   });
-  bCanvas.addEventListener('pointerup', () => (dragging = -1));
+  const endBaryDrag = (e) => {
+    dragging = -1;
+    try { bCanvas.releasePointerCapture(e.pointerId); } catch {}
+  };
+  bCanvas.addEventListener('pointerup', endBaryDrag);
+  bCanvas.addEventListener('pointercancel', endBaryDrag);
   container.querySelector('#bary-reset-btn').addEventListener('click', () => {
     verts = [
       { x: 185, y: 245, label: 'A', color: [204, 82, 46] },

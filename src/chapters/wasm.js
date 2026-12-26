@@ -155,7 +155,7 @@ export function render() {
         The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total, assembled directly by <code>scripts/build-wasm.mjs</code> without Emscripten or Rust). It writes every pixel directly into its own 16-page (1&nbsp;MiB) <code>WebAssembly.Memory</code> using hardware IEEE-754 <code>f64</code> math and a single <code>i32.store</code> per pixel. JavaScript simply wraps a typed-array view over those exact bytes and hands them to <code>ctx.putImageData()</code>—zero per-pixel copying.
       </p>
       <p>
-        Hover over the canvas to probe the <strong>live memory address</strong> and exact 4 little-endian RGBA bytes inside <code>wasm.memory.buffer</code>. On Mandelbrot mode, click to zoom in (Shift+click to zoom out).
+        Hover or drag over the canvas to probe the <strong>live memory address</strong> and exact 4 little-endian RGBA bytes inside <code>wasm.memory.buffer</code>. On Mandelbrot mode, drag to pan and tap/click to zoom in (Shift+click to zoom out).
       </p>
     </div>
 
@@ -173,7 +173,7 @@ export function render() {
       </div>
       <div class="lab-body">
         <div class="lab-stage" style="cursor:crosshair;">
-          <canvas id="wasm-canvas" width="480" height="300"></canvas>
+          <canvas id="wasm-canvas" class="touch-canvas" width="480" height="300"></canvas>
         </div>
 
         <div class="metrics-row">
@@ -515,23 +515,9 @@ export async function mount(container, cleanup) {
     renderFrame();
   });
 
-  // Click to zoom Mandelbrot
-  canvas.addEventListener('click', (e) => {
-    if (mode !== 'mandelbrot') return;
+  function updateMemProbe(e) {
     const rect = canvas.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * W;
-    const py = ((e.clientY - rect.top) / rect.height) * H;
-    const scale = 3.2 / (zoom * H);
-    cx += (px - W * 0.5) * scale;
-    cy += (py - H * 0.5) * scale;
-    zoom = e.shiftKey ? Math.max(0.5, zoom / 2.2) : zoom * 2.2;
-    updateVisibility();
-    renderFrame();
-  });
-
-  // Hover live linear-memory byte probe
-  canvas.addEventListener('pointermove', (e) => {
-    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const x = Math.max(0, Math.min(W - 1, Math.floor(((e.clientX - rect.left) / rect.width) * W)));
     const y = Math.max(0, Math.min(H - 1, Math.floor(((e.clientY - rect.top) / rect.height) * H)));
     const ptr = (y * W + x) * 4;
@@ -546,7 +532,59 @@ export async function mount(container, cleanup) {
       `<strong>pixel(${x}, ${y})</strong> → addr <strong>0x${ptr.toString(16).padStart(5, '0')}</strong> (${ptr}) · ` +
       `bytes [${hx(r)} ${hx(g)} ${hx(b)} ${hx(a)}] · rgba(${r}, ${g}, ${b}, ${a}) · ` +
       `packed u32 <strong>0x${abgr.toString(16).toUpperCase().padStart(8, '0')}</strong>`;
+  }
+
+  // Unified pointer/touch handlers: drag pans Mandelbrot, tap/click zooms, move probes linear memory
+  let dragState = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    dragState = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startCx: cx,
+      startCy: cy,
+      moved: false,
+      pointerId: e.pointerId,
+    };
+    updateMemProbe(e);
+    e.preventDefault();
   });
+
+  canvas.addEventListener('pointermove', (e) => {
+    updateMemProbe(e);
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > 6) dragState.moved = true;
+    if (mode === 'mandelbrot' && dragState.moved) {
+      const rect = canvas.getBoundingClientRect();
+      const scale = 3.2 / (zoom * H);
+      cx = dragState.startCx - (dx / rect.width) * W * scale;
+      cy = dragState.startCy - (dy / rect.height) * H * scale;
+      renderFrame();
+    }
+    e.preventDefault();
+  });
+
+  const endWasmPointer = (e) => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const wasTap = !dragState.moved;
+    dragState = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    if (wasTap && mode === 'mandelbrot' && e.type === 'pointerup') {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * W;
+      const py = ((e.clientY - rect.top) / rect.height) * H;
+      const scale = 3.2 / (zoom * H);
+      cx += (px - W * 0.5) * scale;
+      cy += (py - H * 0.5) * scale;
+      zoom = e.shiftKey ? Math.max(0.5, zoom / 2.2) : zoom * 2.2;
+      updateVisibility();
+      renderFrame();
+    }
+  };
+  canvas.addEventListener('pointerup', endWasmPointer);
+  canvas.addEventListener('pointercancel', endWasmPointer);
 
   // --- Lab 1B: Binary Hex Map ---
   const hexDump = container.querySelector('#wasm-hex-dump');

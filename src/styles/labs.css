@@ -172,6 +172,13 @@
   display: block;
   width: 100%;
   height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lab-stage canvas.touch-canvas,
+.lab-stage-light canvas.touch-canvas {
+  touch-action: none;
 }
 
 .lab-stage-light {

@@ -140,11 +140,32 @@ export function mount(container, cleanup) {
   let smoothDt = 16.6;
   let active = true;
 
-  canvas.addEventListener('pointermove', (e) => {
+  function updatePointer(e) {
     const r = canvas.getBoundingClientRect();
-    pointerX = (e.clientX - r.left) / r.width;
-    pointerY = (e.clientY - r.top) / r.height;
+    if (!r.width || !r.height) return;
+    pointerX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    pointerY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+  }
+
+  let isDragging = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    updatePointer(e);
+    e.preventDefault();
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' || isDragging) {
+      updatePointer(e);
+      if (isDragging) e.preventDefault();
+    }
+  });
+  const endDrag = (e) => {
+    isDragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
 
   function draw(now) {
     if (!active) return;
@@ -208,7 +229,7 @@ export function mount(container, cleanup) {
     ctx.stroke();
 
     if (fpsEl && Math.floor(now / 250) !== Math.floor((now - dt) / 250)) {
-      fpsEl.textContent = `${Math.round(1000 / Math.max(smoothDt, 1))} fps · move cursor`;
+      fpsEl.textContent = `${Math.round(1000 / Math.max(smoothDt, 1))} fps · drag or hover`;
     }
 
     rafId = requestAnimationFrame(draw);
