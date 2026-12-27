@@ -1,11 +1,17 @@
 import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/labs.css';
+import './styles/features.css';
 
 import { bindQuizzes, createCleanupRegistry } from './components/ui.js';
 import { detectRefreshRate } from './components/refreshRate.js';
+import { createSearchPalette } from './components/search.js';
+import { createAnnotationManager } from './components/annotations.js';
+
 import * as home from './chapters/home.js';
 import * as pipeline from './chapters/pipeline.js';
+import * as jsengine from './chapters/jsengine.js';
+import * as domcss from './chapters/domcss.js';
 import * as workers from './chapters/workers.js';
 import * as wasm from './chapters/wasm.js';
 import * as canvas from './chapters/canvas.js';
@@ -14,13 +20,20 @@ import * as webgpu from './chapters/webgpu.js';
 import * as gpui from './chapters/gpui.js';
 import * as procedural from './chapters/procedural.js';
 import * as audio from './chapters/audio.js';
+import * as webcodecs from './chapters/webcodecs.js';
+import * as ai from './chapters/ai.js';
 import * as storage from './chapters/storage.js';
+import * as security from './chapters/security.js';
 import * as crdt from './chapters/crdt.js';
+import * as networking from './chapters/networking.js';
 import * as websockets from './chapters/websockets.js';
+import * as architecture from './chapters/architecture.js';
 
 const MODULES = [
   home,
   pipeline,
+  jsengine,
+  domcss,
   workers,
   wasm,
   canvas,
@@ -29,9 +42,14 @@ const MODULES = [
   gpui,
   procedural,
   audio,
+  webcodecs,
+  ai,
   storage,
+  security,
   crdt,
+  networking,
   websockets,
+  architecture,
 ];
 const CHAPTER_MAP = new Map(MODULES.map((m) => [m.meta.id, m]));
 const METAS = MODULES.map((m) => m.meta);
@@ -90,7 +108,12 @@ function resetAllProgress() {
 }
 
 function buildShell() {
+  const totalChapters = METAS.length - 1;
   return `
+    <div class="reading-progress" aria-hidden="true">
+      <div class="reading-progress-fill" id="reading-progress-fill"></div>
+    </div>
+
     <div class="mobile-bar">
       <button class="mobile-brand" data-nav="home" style="background:none;padding:0;cursor:pointer;">
         <span class="brand-mark" style="width:26px;height:26px">
@@ -102,8 +125,10 @@ function buildShell() {
         <span>Browser Internals</span>
       </button>
       <div class="mobile-actions">
-        <button class="theme-btn" id="theme-toggle-mobile" aria-label="Toggle dark mode" style="min-height:40px;padding:0.45rem 0.65rem;font-size:0.95rem">☾</button>
-        <button class="menu-btn" id="mobile-menu-btn" aria-label="Toggle chapter menu">Chapters ☰</button>
+        <button class="theme-btn" id="mobile-search-btn" aria-label="Search handbook" style="min-height:40px;padding:0.45rem 0.6rem;font-size:0.95rem">⌕</button>
+        <button class="theme-btn" id="mobile-ann-btn" aria-label="Open annotations" style="min-height:40px;padding:0.45rem 0.6rem;font-size:0.88rem;gap:0.25rem">✎<span class="ann-badge-count" data-ann-count></span></button>
+        <button class="theme-btn" id="theme-toggle-mobile" aria-label="Toggle dark mode" style="min-height:40px;padding:0.45rem 0.6rem;font-size:0.95rem">☾</button>
+        <button class="menu-btn" id="mobile-menu-btn" aria-label="Toggle chapter menu">Menu ☰</button>
       </div>
     </div>
 
@@ -126,10 +151,21 @@ function buildShell() {
             </div>
           </button>
 
+          <div class="sidebar-tools">
+            <button class="tool-pill-btn" id="sidebar-search-btn" type="button">
+              <span>⌕ Search</span>
+              <span class="tool-kbd">⌘K</span>
+            </button>
+            <button class="tool-pill-btn" id="sidebar-ann-btn" type="button" title="Saved highlights & comments">
+              <span>✎ Notes</span>
+              <span class="ann-badge-count" data-ann-count></span>
+            </button>
+          </div>
+
           <div class="progress-box">
             <div class="progress-meta">
               <span>Progress · <button class="reset-progress-btn" id="reset-progress-btn" type="button" title="Clear visited chapters and quiz answers">Reset</button></span>
-              <span id="progress-label">0 / 12</span>
+              <span id="progress-label">0 / ${totalChapters}</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" id="progress-fill" style="width:0%"></div>
@@ -140,7 +176,7 @@ function buildShell() {
         <nav class="sidebar-nav" id="sidebar-nav"></nav>
 
         <div class="sidebar-footer">
-          <span>← / → navigate</span>
+          <span>← / → · ⌘K</span>
           <button class="theme-btn" id="theme-toggle-sidebar" type="button">☾ Dark</button>
         </div>
       </aside>
@@ -174,7 +210,7 @@ function renderSidebar(activeId) {
       </button>`
       )
       .join('')}
-    <div class="nav-section-label" style="margin-top:0.65rem">Chapters</div>
+    <div class="nav-section-label" style="margin-top:0.65rem">Chapters (${totalChapters})</div>
     ${METAS.filter((m) => m.id !== 'home')
       .map(
         (m) => `
@@ -223,14 +259,44 @@ function buildPager(activeId) {
 }
 
 let activeCleanup = createCleanupRegistry();
+let currentChapterId = 'home';
+let annotations = null;
+let search = null;
 
 function closeDrawer() {
   document.querySelector('#sidebar')?.classList.remove('open');
   document.querySelector('#sidebar-backdrop')?.classList.remove('open');
 }
 
-function navigate(id, pushHash = true) {
+function updateReadingProgress() {
+  const fill = document.querySelector('#reading-progress-fill');
+  if (!fill) return;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docH > 0 ? Math.max(0, Math.min(100, (window.scrollY / docH) * 100)) : 0;
+  fill.style.width = `${pct.toFixed(1)}%`;
+}
+
+function scrollToText(query) {
+  if (!query || query.length < 2) return;
+  const article = document.querySelector('#article');
+  if (!article) return;
+  const q = query.toLowerCase();
+  const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && node.nodeValue.toLowerCase().includes(q)) {
+      const target = node.parentElement;
+      if (target && target.offsetParent !== null) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      }
+    }
+  }
+}
+
+function navigate(id, pushHash = true, afterMount = null) {
   const target = CHAPTER_MAP.has(id) ? id : 'home';
+  currentChapterId = target;
   if (pushHash && location.hash !== `#${target}`) {
     history.pushState(null, '', `#${target}`);
   }
@@ -255,8 +321,16 @@ function navigate(id, pushHash = true) {
   bindQuizzes(article);
   mod.mount(article, activeCleanup);
 
+  const homeSearchBtn = article.querySelector('#home-open-search');
+  if (homeSearchBtn) homeSearchBtn.addEventListener('click', () => search?.open());
+
+  if (annotations) annotations.applyHighlights();
+
   document.title = `${mod.meta.title} — The Browser Internals Handbook`;
   window.scrollTo({ top: 0, behavior: 'instant' });
+  updateReadingProgress();
+
+  if (afterMount) setTimeout(afterMount, 60);
 }
 
 function bindNavButtons(root) {
@@ -272,6 +346,25 @@ function bindNavButtons(root) {
 const app = document.querySelector('#app');
 app.innerHTML = buildShell();
 
+search = createSearchPalette({
+  modules: MODULES,
+  onSelect: (id, q) => navigate(id, true, () => scrollToText(q)),
+});
+
+annotations = createAnnotationManager({
+  getCurrentChapter: () => CHAPTER_MAP.get(currentChapterId)?.meta,
+  getArticleEl: () => document.querySelector('#article'),
+  onJump: (chapterId, cb) => {
+    if (chapterId === currentChapterId) cb();
+    else navigate(chapterId, true, cb);
+  },
+});
+
+document.querySelector('#sidebar-search-btn').addEventListener('click', () => { closeDrawer(); search.open(); });
+document.querySelector('#mobile-search-btn').addEventListener('click', () => search.open());
+document.querySelector('#sidebar-ann-btn').addEventListener('click', () => { closeDrawer(); annotations.openDrawer(); });
+document.querySelector('#mobile-ann-btn').addEventListener('click', () => annotations.openDrawer());
+
 document.querySelector('#mobile-menu-btn').addEventListener('click', () => {
   document.querySelector('#sidebar').classList.toggle('open');
   document.querySelector('#sidebar-backdrop').classList.toggle('open');
@@ -286,7 +379,7 @@ document.querySelector('#theme-toggle-sidebar').addEventListener('click', onTogg
 document.querySelector('#theme-toggle-mobile').addEventListener('click', onToggleTheme);
 syncThemeButtons();
 
-// Two-click inline Reset Progress button (no ugly browser confirm dialog)
+// Two-click inline Reset Progress button (preserves user annotations!)
 let resetTimer = null;
 const resetBtn = document.querySelector('#reset-progress-btn');
 resetBtn.addEventListener('click', () => {
@@ -308,14 +401,36 @@ resetBtn.addEventListener('click', () => {
   }
 });
 
+window.addEventListener('scroll', updateReadingProgress, { passive: true });
+window.addEventListener('resize', updateReadingProgress, { passive: true });
+
 window.addEventListener('hashchange', () => {
   const id = location.hash.replace(/^#/, '') || 'home';
   navigate(id, false);
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeDrawer(); return; }
+  const isMod = e.metaKey || e.ctrlKey;
+  if (isMod && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (search.isOpen()) search.close();
+    else { annotations.closeAny(); closeDrawer(); search.open(); }
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (search.isOpen()) { search.close(); return; }
+    if (annotations.isOpen()) { annotations.closeAny(); return; }
+    closeDrawer();
+    return;
+  }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (search.isOpen() || annotations.isOpen()) return;
+  if (e.key === '/' && !isMod && !e.altKey) {
+    e.preventDefault();
+    search.open();
+    return;
+  }
+  if (isMod || e.altKey) return;
   const cur = location.hash.replace(/^#/, '') || 'home';
   const idx = METAS.findIndex((m) => m.id === cur);
   if (e.key === 'ArrowRight' && idx < METAS.length - 1) navigate(METAS[idx + 1].id);

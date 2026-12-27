@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'webgl',
-  num: '05',
+  num: '07',
   title: 'WebGL, GPU Pipelines & GLSL',
   subtitle: 'Shaders, barycentrics, 3D matrices & raymarching',
   cardDesc: 'Edit live GLSL fragment shaders including a zero-triangle 3D raymarched SDF scene, drag triangle vertices to see barycentric interpolation, and inspect a live 4×4 MVP matrix.',
@@ -186,7 +186,7 @@ void main() {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 05</span>
+      <span>Chapter 07</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">16 min read</span>
     </div>
@@ -206,7 +206,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">5.0 Starting from Basics: What Is a Shader?</h2>
+      <h2 class="section-heading first">7.0 Starting from Basics: What Is a Shader?</h2>
       <p>
         Think of drawing a 1920×1080 image (over <strong>2 million pixels</strong>) 60 times a second—that's <strong>124 million pixels every second</strong>. A CPU is like a brilliant professor solving one hard equation at a time; a GPU is like an auditorium of 5,000 students each solving a simple equation at the exact same instant—one student per pixel!
       </p>
@@ -274,7 +274,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">5.1 Live Editable GLSL Shader Studio</h2>
+      <h2 class="section-heading">7.1 Live Editable GLSL Shader Studio</h2>
       <p>
         In this lab, the vertex shader draws just <strong>two flat triangles</strong> covering the canvas (a <em>full-screen quad</em>)—and every single pixel is shaded independently on the GPU by the GLSL fragment program on the right.
       </p>
@@ -286,7 +286,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 5A · Live GPU WebGL Context</div>
+          <div class="lab-kicker">Lab 7A · Live GPU WebGL Context</div>
           <div class="lab-title">Editable GLSL Fragment Shader Lab</div>
         </div>
         <div class="seg-group" id="gl-preset-group">
@@ -328,7 +328,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">5.2 Barycentric Coordinates &amp; Rasterization</h2>
+      <h2 class="section-heading">7.2 Barycentric Coordinates &amp; Rasterization</h2>
       <p>
         How does the GPU know which pixels fall inside a triangle—and what color to give each pixel when only the 3 corner vertices have colors? It uses <strong>edge functions</strong> and <strong>barycentric coordinates</strong> (α, β, γ):
       </p>
@@ -344,7 +344,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 5B · Discrete Fragment Coverage</div>
+          <div class="lab-kicker">Lab 7B · Discrete Fragment Coverage</div>
           <div class="lab-title">Interactive Barycentric Triangle Rasterizer</div>
         </div>
         <button class="btn btn-sm" id="bary-reset-btn">Reset Triangle</button>
@@ -375,7 +375,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">5.3 The 3D MVP Matrix &amp; Perspective Divide</h2>
+      <h2 class="section-heading">7.3 The 3D MVP Matrix &amp; Perspective Divide</h2>
       <p>
         To project a 3D point <code>(x, y, z, 1)</code> onto a flat 2D monitor, every vertex shader multiplies it through three 4×4 matrices: <strong>Model</strong> (object → world), <strong>View</strong> (world → camera), and <strong>Projection</strong> (camera → frustum clip space). Finally, the GPU divides <code>xyz</code> by <code>w</code>—the <strong>perspective divide</strong>—which makes distant objects shrink inversely with depth!
       </p>
@@ -384,7 +384,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 5C · 3D Coordinate Pipeline</div>
+          <div class="lab-kicker">Lab 7C · 3D Coordinate Pipeline</div>
           <div class="lab-title">Model × View × Projection &amp; Live 4×4 Matrix</div>
         </div>
       </div>
@@ -421,7 +421,7 @@ export function render() {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">5.4 Essential GLSL Math Recipes &amp; Real-World Traps</h2>
+      <h2 class="section-heading">7.4 Essential GLSL Math Recipes &amp; Real-World Traps</h2>
       <p>
         Almost every shader you write relies on four tiny built-in math primitives:
       </p>
@@ -464,7 +464,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">5.5 VAOs, Instancing, FBO Post-Processing &amp; Perspective Correction</h2>
+      <h2 class="section-heading">7.5 VAOs, Instancing, FBO Post-Processing &amp; Perspective Correction</h2>
       <ul>
         <li><strong>Vertex Array Objects (VAOs):</strong> WebGL 2 bundles all attribute bindings (<code>vertexAttribPointer</code>, buffer links, enabled flags) inside a single VAO handle. Switching meshes drops from ~10 API calls to <strong>1 call</strong> (<code>gl.bindVertexArray(vao)</code>).</li>
         <li><strong>Instanced Rendering (<code>drawArraysInstanced</code>):</strong> Drawing 10,000 trees or particles with 10,000 draw calls saturates the CPU driver. Instancing uploads a single tree mesh plus a flat buffer of per-instance positions/colors with <code>vertexAttribDivisor(loc, 1)</code>, rendering <strong>all 10,000 copies in 1 GPU call</strong>!</li>
@@ -510,7 +510,7 @@ canvas.addEventListener('webglcontextrestored', () => {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">5.6 GPU Execution Silicon: 2×2 Quads, Overdraw, TBDR &amp; PBR</h2>
+      <h2 class="section-heading">7.6 GPU Execution Silicon: 2×2 Quads, Overdraw, TBDR &amp; PBR</h2>
       <ul>
         <li><strong>2×2 Fragment Quads &amp; Hardware Derivatives:</strong> GPUs never execute a lone pixel. Even on a 1-pixel sliver, they launch a <strong>2×2 quad (4 fragments)</strong> so adjacent threads can subtract neighboring UVs in 1 cycle (<code>dFdx</code> / <code>dFdy</code>) to pick the right mipmap level! Tiny sub-pixel triangles therefore waste up to 75% of GPU lanes (<em>quad overdraw</em>).</li>
         <li><strong>Early-Z &amp; Front-to-Back Sorting:</strong> If a distant wall is hidden behind a close pillar, running its expensive lighting shader is pure waste. Render opaque meshes <strong>front-to-back</strong> so the GPU's <strong>Early-Z test</strong> rejects occluded fragments <em>before</em> the fragment shader executes. (Caveat: writing <code>discard;</code> or <code>gl_FragDepth</code> disables Early-Z!)</li>
@@ -522,7 +522,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 5A: Live WebGL Fragment Shader Studio ---
+  // --- Lab 7A: Live WebGL Fragment Shader Studio ---
   const glCanvas = container.querySelector('#gl-canvas');
   const editor = container.querySelector('#gl-editor');
   const statusEl = container.querySelector('#gl-status');
@@ -676,7 +676,7 @@ export function mount(container, cleanup) {
     });
   }
 
-  // --- Lab 5B: Interactive Barycentric Rasterizer ---
+  // --- Lab 7B: Interactive Barycentric Rasterizer ---
   const bCanvas = container.querySelector('#bary-canvas');
   const CELL = 16;
   const BW = 680, BH = 310;
@@ -799,7 +799,7 @@ export function mount(container, cleanup) {
   });
   drawBary();
 
-  // --- Lab 5C: 3D MVP Matrix Visualizer ---
+  // --- Lab 7C: 3D MVP Matrix Visualizer ---
   const mvpCanvas = container.querySelector('#mvp-canvas');
   const mvpOut = container.querySelector('#mvp-matrix-out');
 

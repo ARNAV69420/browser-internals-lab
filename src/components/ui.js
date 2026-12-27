@@ -50,6 +50,10 @@ export function highlightCode(code, lang = 'js') {
     out = out.replace(/^(\[[^\]]+\])/gm, '<span class="tok-fn">$1</span>');
     out = out.replace(/^([a-z0-9_-]+)(?=\s*=)/gm, '<span class="tok-type">$1</span>');
     out = out.replace(/\b(true|false)\b/g, '<span class="tok-kw">$1</span>');
+  } else if (lang === 'css') {
+    out = out.replace(/([a-z-]+)(?=\s*:)/g, '<span class="tok-type">$1</span>');
+    out = out.replace(/(\.[a-zA-Z_-][a-zA-Z0-9_-]*)/g, '<span class="tok-fn">$1</span>');
+    out = out.replace(/\b(auto|isolate|none|block|flex|grid|absolute|relative|fixed)\b/g, '<span class="tok-kw">$1</span>');
   } else if (lang === 'wat') {
     out = out.replace(/\b(module|func|param|result|local|global|mut|memory|data|table|elem|type|export|import|loop|block|if|then|else|end|br|br_if|br_table|return|call|call_indirect|drop|select|funcref|externref)\b/g, '<span class="tok-kw">$1</span>');
     out = out.replace(/\b(i32|i64|f32|f64|v128|local|global|memory)(?:\.[a-z0-9_]+)?\b/g, '<span class="tok-type">$&</span>');

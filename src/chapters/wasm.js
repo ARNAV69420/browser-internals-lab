@@ -3,7 +3,7 @@ import { WASM_SIZE, WASM_SECTIONS, WASM_WAT, WASM_BASE64 } from '../data/wasmMet
 
 export const meta = {
   id: 'wasm',
-  num: '03',
+  num: '05',
   title: 'WebAssembly & Linear Memory',
   subtitle: 'Stack machines, WAT syntax, Rust & zero-copy memory',
   cardDesc: 'Dissect a real 1,743-byte .wasm binary, learn WAT syntax with an interactive stack stepper, compile Rust to WASM, and benchmark Mandelbrot rendering.',
@@ -128,7 +128,7 @@ function jsRenderWaves(outU32, w, h, time, freq, palette) {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 03</span>
+      <span>Chapter 05</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">22 min read</span>
       <span class="meta-sep">·</span>
@@ -151,7 +151,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">3.0 Starting from Basics: What Is WebAssembly?</h2>
+      <h2 class="section-heading first">5.0 Starting from Basics: What Is WebAssembly?</h2>
       <p>
         Every time a browser runs JavaScript like <code>function add(a, b) { return a + b; }</code>, it faces a mystery: <strong>what types are <code>a</code> and <code>b</code>?</strong> On one call they might be two integers (<code>2 + 3 = 5</code>); on the next call they might be strings (<code>"2" + "3" = "23"</code>) or objects. Before running fast machine code, the JS engine has to parse text, guess types, insert safety checks (<em>type guards</em>), and throw away compiled code whenever a guess turns out wrong—plus pause periodically to clean up unused objects with a <strong>garbage collector</strong>.
       </p>
@@ -173,9 +173,9 @@ export function render() {
         Because every instruction declares exact stack types, the browser can verify in <em>one single pass</em> that your program never overflows a type, never jumps into random code, and never reads memory outside its private sandbox—before converting those stack instructions into real x86-64 or ARM64 CPU instructions!
       </p>
 
-      <h2 class="section-heading">3.1 The Zero-Copy Framebuffer Lab</h2>
+      <h2 class="section-heading">5.1 The Zero-Copy Framebuffer Lab</h2>
       <p>
-        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total). We hand-assembled it in <code>scripts/build-wasm.mjs</code> purely so you can inspect every single byte in Lab 3B—later in Section 3.5 we'll write the <strong>exact same renderer in real Rust</strong>, which is how you build WASM in practice.
+        The canvas below is rendered by a <strong>real compiled WebAssembly binary</strong> (${WASM_SIZE} bytes total). We hand-assembled it in <code>scripts/build-wasm.mjs</code> purely so you can inspect every single byte in Lab 5B—later in Section 5.5 we'll write the <strong>exact same renderer in real Rust</strong>, which is how you build WASM in practice.
       </p>
       <p>
         WASM writes every pixel directly into its own 16-page (1&nbsp;MiB) <code>WebAssembly.Memory</code> using hardware IEEE-754 <code>f64</code> math and a single <code>i32.store</code> per pixel. JavaScript simply wraps a typed-array view over those exact bytes and hands them to <code>ctx.putImageData()</code>—zero per-pixel copying.
@@ -188,7 +188,7 @@ export function render() {
     <div class="lab" id="wasm-render-lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 3A · Live Framebuffer &amp; Memory Probe</div>
+          <div class="lab-kicker">Lab 5A · Live Framebuffer &amp; Memory Probe</div>
           <div class="lab-title">Real WebAssembly vs. JavaScript Pixel Renderer</div>
         </div>
         <div class="seg-group" id="wasm-mode-group">
@@ -265,7 +265,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.2 Anatomy of a WebAssembly Binary</h2>
+      <h2 class="section-heading">5.2 Anatomy of a WebAssembly Binary</h2>
       <p>
         Unlike JavaScript, WebAssembly is designed to be decoded in a <strong>single linear streaming pass</strong> while bytes are still downloading over the network. Every valid module starts with an 8-byte preamble: the ASCII magic bytes <code>00 61 73 6d</code> (<code>\\0asm</code>) followed by version <code>01 00 00 00</code>. After that come numbered sections, each prefixed by its section ID and byte length encoded in <strong>LEB128</strong> (Little-Endian Base 128—a variable-length integer encoding where the high bit signals "another byte follows").
       </p>
@@ -277,7 +277,7 @@ export function render() {
     <div class="lab" id="wasm-binary-lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 3B · Live Bytecode Dissector</div>
+          <div class="lab-kicker">Lab 5B · Live Bytecode Dissector</div>
           <div class="lab-title">Inspect Every Byte of renderer.wasm (${WASM_SIZE} Bytes)</div>
         </div>
         <div class="seg-group" id="wasm-view-toggle">
@@ -305,9 +305,9 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.3 What Is WAT? (WebAssembly Text Format)</h2>
+      <h2 class="section-heading">5.3 What Is WAT? (WebAssembly Text Format)</h2>
       <p>
-        Reading raw hex bytes like <code>20 00 20 01 6A 0B</code> in Lab 3B is impossible for humans. <strong>WAT (WebAssembly Text Format, file extension <code>.wat</code>)</strong> is the official, human-readable text representation of a WebAssembly binary—just like <code>mov</code> and <code>add</code> are readable assembly mnemonics for raw x86 machine code.
+        Reading raw hex bytes like <code>20 00 20 01 6A 0B</code> in Lab 5B is impossible for humans. <strong>WAT (WebAssembly Text Format, file extension <code>.wat</code>)</strong> is the official, human-readable text representation of a WebAssembly binary—just like <code>mov</code> and <code>add</code> are readable assembly mnemonics for raw x86 machine code.
       </p>
       <p>
         Crucially, <strong>WAT is a 1-to-1 lossless mirror of <code>.wasm</code></strong>. There is no fancy optimizer or hidden runtime rewriting your logic:
@@ -318,7 +318,7 @@ export function render() {
         <li><strong>When do you use WAT?</strong> Even when you write Rust or C++, learning to <em>read</em> WAT lets you inspect what LLVM actually emitted, check whether SIMD instructions kicked in, spot accidental bounds-checks or panic paths, and debug low-level crashes.</li>
       </ul>
 
-      <h3 class="sub-heading">3.3.1 S-Expressions: Folded vs. Flat Stack Syntax</h3>
+      <h3 class="sub-heading">5.3.1 S-Expressions: Folded vs. Flat Stack Syntax</h3>
       <p>
         WAT uses Lisp-style <strong>S-expressions</strong>—everything lives inside matching parentheses <code>(keyword ...)</code>, and comments start with <code>;;</code> (line comment) or <code>(; ... ;)</code> (block comment). You can write instructions in <em>two completely equivalent styles</em> that compile to the <strong>exact same bytes</strong>:
       </p>
@@ -347,7 +347,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h3 class="sub-heading">3.3.2 Interactive WAT Reference: Types, Variables &amp; Sections</h3>
+      <h3 class="sub-heading">5.3.2 Interactive WAT Reference: Types, Variables &amp; Sections</h3>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -402,7 +402,7 @@ export function render() {
         </table>
       </div>
 
-      <h3 class="sub-heading">3.3.3 Complete Annotated WAT Module (Memory, Imports, Loops &amp; Exports)</h3>
+      <h3 class="sub-heading">5.3.3 Complete Annotated WAT Module (Memory, Imports, Loops &amp; Exports)</h3>
       <p>
         Notice the trickiest rule in WAT control flow: <strong><code>br $label</code> jumps to the <em>END</em> of a <code>block</code> (breaks out), but jumps to the <em>TOP</em> of a <code>loop</code> (continues)!</strong> That's why every loop wraps a <code>(loop $continue ...)</code> inside an outer <code>(block $exit ...)</code>:
       </p>
@@ -459,7 +459,7 @@ export function render() {
     <div class="lab" id="wat-stepper-lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 3C · Interactive WAT Trace</div>
+          <div class="lab-kicker">Lab 5C · Interactive WAT Trace</div>
           <div class="lab-title">WAT Operand Stack &amp; Locals Stepper</div>
         </div>
         <div class="seg-group" id="wat-prog-group">
@@ -533,7 +533,7 @@ wasm-validate sum_and_store.wasm`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">3.4 Linear Memory, Endianness &amp; Zero-Copy Views</h2>
+      <h2 class="section-heading">5.4 Linear Memory, Endianness &amp; Zero-Copy Views</h2>
       <p>
         WebAssembly has <strong>no direct access to the DOM, the browser heap, or JavaScript objects</strong>. Instead, it operates on a contiguous, bounds-checked byte array called <em>linear memory</em>, sized in <strong>64&nbsp;KiB pages</strong> (65,536 bytes). For a <code>480 × 300</code> RGBA framebuffer:
       </p>
@@ -600,7 +600,7 @@ ctx.putImageData(imageData, 0, 0);`,
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.5 Writing WebAssembly in Rust (The Real-World Workflow)</h2>
+      <h2 class="section-heading">5.5 Writing WebAssembly in Rust (The Real-World Workflow)</h2>
       <p>
         Let's be honest: <strong>nobody writes raw WebAssembly opcodes or WAT by hand in production.</strong> We built our 1,743-byte binary manually only so you could pop the hood and see every section, LEB128 length, and memory store. In real products—Figma, Photopea, DuckDB-Wasm, Rive, SQLite-in-the-browser—you write a high-level systems language like <strong>Rust</strong> (or C++/Zig) and let the compiler emit optimized WebAssembly for you.
       </p>
@@ -811,9 +811,9 @@ pub fn greet(name: &str) -> String {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">3.6 Worked Example: Encoding LEB128 &amp; Real-World Case Studies</h2>
+      <h2 class="section-heading">5.6 Worked Example: Encoding LEB128 &amp; Real-World Case Studies</h2>
       <p>
-        In Lab 3B, every section length was compressed with <strong>Unsigned LEB128</strong> (7 data bits per byte; top bit <code>1</code> means "keep reading"). Let's encode the number <strong><code>624,485</code></strong> by hand:
+        In Lab 5B, every section length was compressed with <strong>Unsigned LEB128</strong> (7 data bits per byte; top bit <code>1</code> means "keep reading"). Let's encode the number <strong><code>624,485</code></strong> by hand:
       </p>
       <ol>
         <li>Binary of <code>624,485</code>: <code>10011000 01110110 0101</code> (20 bits).</li>
@@ -859,7 +859,7 @@ pub fn greet(name: &str) -> String {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.7 Control Flow, ABI Nuances &amp; Indirect Function Tables</h2>
+      <h2 class="section-heading">5.7 Control Flow, ABI Nuances &amp; Indirect Function Tables</h2>
       <p>
         Under the hood, WebAssembly intentionally forbids arbitrary <code>goto</code> jumps. Every branch must target an enclosing structured <strong><code>block</code></strong> (jumps forward to <code>end</code>), <strong><code>loop</code></strong> (jumps backward to loop start), or <strong><code>if</code></strong>. That guarantee prevents irreducible spaghetti control flow, enabling single-pass streaming validation and fast compiler register allocation.
       </p>
@@ -935,7 +935,7 @@ wasm-opt -Oz --strip-debug app.wasm -o app.opt.wasm
     )}
 
     <div class="prose">
-      <h2 class="section-heading">3.8 Inside the Engine: Guard Pages, Memory Layout, SIMD &amp; WASI</h2>
+      <h2 class="section-heading">5.8 Inside the Engine: Guard Pages, Memory Layout, SIMD &amp; WASI</h2>
       <ul>
         <li><strong>Zero-Cost Bounds Checking (MMU Guard Pages):</strong> Every WASM memory access must trap if out of bounds—yet checking <code>if (addr + 4 &gt; memSize) trap()</code> before every load would slow hot loops down! On 64-bit OSes, V8/Wasmtime reserve a giant <strong>4–10&nbsp;GiB virtual address range</strong> after linear memory marked <code>PROT_NONE</code> (unmapped). Any valid 32-bit pointer + offset lands safely inside real RAM; any invalid offset faults directly in CPU silicon (<code>SIGSEGV</code>), caught and turned into a JS <code>RuntimeError: memory access out of bounds</code>—<strong>0 extra CPU instructions on the fast path!</strong></li>
         <li><strong>Typical Rust/C++ Linear Memory Map:</strong> Address <code>0</code> is left unmapped or reserved; next come <strong>Static Data / Read-Only Strings</strong>, then the <strong>Shadow Stack</strong> (growing downward so stack overflow hits address 0 and traps cleanly instead of corrupting the heap!), and finally the <strong>Dynamic Heap</strong> (managed by <code>dlmalloc</code> / <code>talc</code> / <code>wee_alloc</code>) growing upward via <code>memory.grow()</code>.</li>
@@ -1190,7 +1190,7 @@ export async function mount(container, cleanup) {
   canvas.addEventListener('pointerup', endWasmPointer);
   canvas.addEventListener('pointercancel', endWasmPointer);
 
-  // --- Lab 3B: Binary Hex Map ---
+  // --- Lab 5B: Binary Hex Map ---
   const hexDump = container.querySelector('#wasm-hex-dump');
   const secDetail = container.querySelector('#wasm-sec-detail');
 
@@ -1240,7 +1240,7 @@ export async function mount(container, cleanup) {
     });
   });
 
-  // --- Lab 3C: Interactive WAT Operand Stack & Locals Stepper ---
+  // --- Lab 5C: Interactive WAT Operand Stack & Locals Stepper ---
   const WAT_PROGS = {
     add_scaled: {
       file: 'add_scaled.wat',

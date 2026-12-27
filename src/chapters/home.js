@@ -30,19 +30,21 @@ export function render(chapters) {
   return `
     <div class="hero-grid">
       <div>
-        <div class="hero-eyebrow">Interactive Engineering Handbook · 12 Chapters</div>
+        <div class="hero-eyebrow">Interactive Engineering Handbook · 19 Chapters</div>
         <h1 class="hero-title">The Browser Internals Handbook</h1>
         <p class="hero-desc">
-          A first-principles handbook moving chronologically through the modern web stack:
-          <strong>Event Loop</strong>, <strong>Workers</strong>, <strong>WebAssembly &amp; Rust</strong>,
-          <strong>Canvas 2D</strong>, <strong>WebGL</strong>, <strong>WebGPU</strong>,
-          <strong>GPUI</strong>, <strong>Procedural Math</strong>, <strong>Web Audio</strong>,
-          <strong>Browser Storage &amp; OPFS</strong>, <strong>CRDTs</strong>, and
-          <strong>WebSockets / WebTransport</strong>.
+          A first-principles engineering handbook spanning the full modern browser stack:
+          <strong>Event Loop</strong>, <strong>V8 / JIT &amp; GC</strong>, <strong>DOM/CSS Layout</strong>,
+          <strong>Workers</strong>, <strong>WebAssembly &amp; Rust</strong>, <strong>Canvas/WebGL/WebGPU</strong>,
+          <strong>GPUI</strong>, <strong>Audio DSP</strong>, <strong>WebCodecs</strong>,
+          <strong>In-Browser AI</strong>, <strong>OPFS Storage</strong>, <strong>Security (COOP/COEP)</strong>,
+          <strong>CRDTs</strong>, <strong>HTTP/3</strong>, <strong>WebSockets</strong>, and a full
+          <strong>Collaborative Canvas Capstone</strong>.
         </p>
         <div class="hero-actions">
           <button class="btn btn-primary" data-nav="pipeline">Start Ch 01 — Event Loop</button>
-          <button class="btn" data-nav="storage">Explore Ch 10 — Storage &amp; OPFS</button>
+          <button class="btn" data-nav="architecture">Ch 19 — Capstone &amp; Cheat Sheet</button>
+          <button class="btn" id="home-open-search" type="button">⌘K Search Handbook</button>
         </div>
       </div>
 
@@ -57,9 +59,9 @@ export function render(chapters) {
 
     <div class="stack-atlas">
       <div class="chapter-kicker">Interactive Architecture Atlas</div>
-      <h2 class="section-heading first">From Execution Loop to Real-Time Network</h2>
+      <h2 class="section-heading first">From Execution Loop to Real-Time Network &amp; AI</h2>
       <p class="prose" style="color:var(--ink-secondary);margin-bottom:1.1rem">
-        The handbook follows the exact path of a modern application: scheduling work on the CPU, offloading threads &amp; WASM, rendering pixels on CPU/GPU, persisting bytes to disk, syncing offline peers, and streaming across the wire.
+        Select any text inside a chapter to <strong>highlight &amp; comment</strong> (saved locally in <code>localStorage</code> with Markdown/JSON export), press <strong>⌘K</strong> or <strong>/</strong> to search every chapter, and use <strong>← / →</strong> to step cleanly.
       </p>
 
       <div class="stack-diagram">
@@ -67,103 +69,159 @@ export function render(chapters) {
           <div class="stack-tier">Scheduling</div>
           <div class="stack-info">
             <strong>Event Loop, Tasks, Microtasks &amp; Frame Pipeline</strong>
-            <span>16.67 ms budget · Style → Layout → Paint → Composite</span>
+            <span>8.33 ms / 16.67 ms budget · 9-stage VSync → Scanout</span>
           </div>
           <div class="stack-go">Ch 01 →</div>
+        </div>
+        <div class="stack-layer" data-nav="jsengine">
+          <div class="stack-tier">JS Runtime</div>
+          <div class="stack-info">
+            <strong>JS Engine Internals (V8, JIT &amp; Orinoco GC)</strong>
+            <span>Hidden Classes · Inline Caches · Pointer compression</span>
+          </div>
+          <div class="stack-go">Ch 02 →</div>
+        </div>
+        <div class="stack-layer" data-nav="domcss">
+          <div class="stack-tier">Engine Layout</div>
+          <div class="stack-info">
+            <strong>DOM, CSS Layout &amp; Compositor Tiles</strong>
+            <span>Right-to-left selectors · LayoutNG · Stacking contexts</span>
+          </div>
+          <div class="stack-go">Ch 03 →</div>
         </div>
         <div class="stack-layer" data-nav="workers">
           <div class="stack-tier">Concurrency</div>
           <div class="stack-info">
             <strong>Web Workers, Transferables &amp; SharedArrayBuffer</strong>
-            <span>OS threads · Lock-free ring buffers · Atomics RMW</span>
+            <span>OS threads · Cache lines · Lock-free ring buffers</span>
           </div>
-          <div class="stack-go">Ch 02 →</div>
+          <div class="stack-go">Ch 04 →</div>
         </div>
         <div class="stack-layer" data-nav="wasm">
           <div class="stack-tier">Native Speed</div>
           <div class="stack-info">
             <strong>WebAssembly, WAT Syntax &amp; Rust Compilation</strong>
-            <span>Live .wasm binary · Interactive WAT stepper · Rust crate</span>
+            <span>Live .wasm binary · Interactive WAT stepper · SIMD</span>
           </div>
-          <div class="stack-go">Ch 03 →</div>
+          <div class="stack-go">Ch 05 →</div>
         </div>
         <div class="stack-layer" data-nav="canvas">
           <div class="stack-tier">CPU 2D Raster</div>
           <div class="stack-info">
             <strong>Canvas 2D, Affine Matrices &amp; ImageData Pipelines</strong>
-            <span>DPR scaling · Winding rules · Porter-Duff · Convolution</span>
+            <span>DPR scaling · Winding rules · Linear light · Picking</span>
           </div>
-          <div class="stack-go">Ch 04 →</div>
+          <div class="stack-go">Ch 06 →</div>
         </div>
         <div class="stack-layer" data-nav="webgl">
           <div class="stack-tier">GPU Parallel</div>
           <div class="stack-info">
             <strong>WebGL Pipeline, Barycentrics &amp; Editable GLSL Shaders</strong>
-            <span>MVP matrices · Fragment shaders · 3D raymarched SDFs</span>
+            <span>2×2 quads · Early-Z · TBDR · PBR &amp; SDFs</span>
           </div>
-          <div class="stack-go">Ch 05 →</div>
+          <div class="stack-go">Ch 07 →</div>
         </div>
         <div class="stack-layer" data-nav="webgpu">
           <div class="stack-tier">Compute GPU</div>
           <div class="stack-info">
             <strong>WebGPU, WGSL &amp; Parallel Compute Shaders</strong>
-            <span>Command buffers · Workgroup tiling · Flow-field &amp; WebLLM</span>
+            <span>Workgroup shared memory · drawIndirect · Flow-field</span>
           </div>
-          <div class="stack-go">Ch 06 →</div>
+          <div class="stack-go">Ch 08 →</div>
         </div>
         <div class="stack-layer" data-nav="gpui">
           <div class="stack-tier">GPU UI Engine</div>
           <div class="stack-info">
             <strong>GPU-Accelerated UI &amp; Zed’s GPUI Architecture</strong>
-            <span>Hybrid 3-phase frame · SDF quads · Glyph atlas batching</span>
+            <span>SDF quads · Glyph atlas · HarfBuzz · Ropes</span>
           </div>
-          <div class="stack-go">Ch 07 →</div>
+          <div class="stack-go">Ch 09 →</div>
         </div>
         <div class="stack-layer" data-nav="procedural">
           <div class="stack-tier">Spatial Math</div>
           <div class="stack-info">
-            <strong>Gradient Noise, fBM, Domain Warping &amp; Marching Squares</strong>
-            <span>Quintic fades · Terrain octaves · Topographic isolines</span>
+            <strong>Gradient Noise, fBM, Curl Noise &amp; Erosion</strong>
+            <span>PCG integer hashes · Marching Squares · Terrain</span>
           </div>
-          <div class="stack-go">Ch 08 →</div>
+          <div class="stack-go">Ch 10 →</div>
         </div>
         <div class="stack-layer" data-nav="audio">
           <div class="stack-tier">Real-Time DSP</div>
           <div class="stack-info">
-            <strong>Web Audio Graph, FFT Spectrum &amp; Nyquist Sampling</strong>
-            <span>128-sample quantum · Biquad filters · Aliasing visualizer</span>
+            <strong>Web Audio Graph, FFT, PolyBLEP &amp; LUFS</strong>
+            <span>128-sample quantum · Biquad filters · Convolution</span>
           </div>
-          <div class="stack-go">Ch 09 →</div>
+          <div class="stack-go">Ch 11 →</div>
+        </div>
+        <div class="stack-layer" data-nav="webcodecs">
+          <div class="stack-tier">Video Media</div>
+          <div class="stack-info">
+            <strong>WebCodecs, Chroma Subsampling &amp; GOPs</strong>
+            <span>4:4:4 vs 4:2:0 · I/P/B seeking · Zero-copy VideoFrame</span>
+          </div>
+          <div class="stack-go">Ch 12 →</div>
+        </div>
+        <div class="stack-layer" data-nav="ai">
+          <div class="stack-tier">Local AI</div>
+          <div class="stack-info">
+            <strong>In-Browser AI: WebGPU LLMs, ONNX &amp; WebNN</strong>
+            <span>INT4 quantization · KV-cache VRAM math · NPU graphs</span>
+          </div>
+          <div class="stack-go">Ch 13 →</div>
         </div>
         <div class="stack-layer" data-nav="storage">
           <div class="stack-tier">Persistence</div>
           <div class="stack-info">
-            <strong>Browser Storage, IndexedDB, Cache API &amp; OPFS</strong>
-            <span>Live quota telemetry · Sync Worker handles · SQLite-Wasm</span>
+            <strong>Browser Storage, IndexedDB, LevelDB/SQLite &amp; OPFS</strong>
+            <span>Live quota telemetry · Web Locks · OPFS VFS</span>
           </div>
-          <div class="stack-go">Ch 10 →</div>
+          <div class="stack-go">Ch 14 →</div>
+        </div>
+        <div class="stack-layer" data-nav="security">
+          <div class="stack-tier">Sandbox</div>
+          <div class="stack-info">
+            <strong>Browser Security, Site Isolation &amp; COOP/COEP</strong>
+            <span>Spectre · Cross-origin isolation · CORS · CSP</span>
+          </div>
+          <div class="stack-go">Ch 15 →</div>
         </div>
         <div class="stack-layer" data-nav="crdt">
           <div class="stack-tier">Local-First</div>
           <div class="stack-info">
-            <strong>Local-First Sync &amp; CRDTs</strong>
-            <span>PN-Counters · Offline merge laws · Vector clocks</span>
+            <strong>Local-First Sync, CRDTs, RGA &amp; State Vectors</strong>
+            <span>PN-Counters · RLE runs · Local UndoManager</span>
           </div>
-          <div class="stack-go">Ch 11 →</div>
+          <div class="stack-go">Ch 16 →</div>
+        </div>
+        <div class="stack-layer" data-nav="networking">
+          <div class="stack-tier">HTTP Stack</div>
+          <div class="stack-info">
+            <strong>Networking: DNS, TLS 1.3, HTTP/2 &amp; HTTP/3</strong>
+            <span>Waterfall simulator · HPACK/QPACK · Service Workers</span>
+          </div>
+          <div class="stack-go">Ch 17 →</div>
         </div>
         <div class="stack-layer" data-nav="websockets">
           <div class="stack-tier">Real-Time Net</div>
           <div class="stack-info">
-            <strong>WebSockets, SSE &amp; WebTransport (HTTP/3 QUIC)</strong>
-            <span>RFC 6455 frame encoder · Masked bytes · TCP vs. QUIC</span>
+            <strong>WebSockets, SSE &amp; WebTransport (QUIC)</strong>
+            <span>RFC 6455 encoder · TCP_NODELAY · Binary DataView</span>
           </div>
-          <div class="stack-go">Ch 12 →</div>
+          <div class="stack-go">Ch 18 →</div>
+        </div>
+        <div class="stack-layer" data-nav="architecture">
+          <div class="stack-tier">Capstone</div>
+          <div class="stack-info">
+            <strong>Collaborative Canvas Architecture &amp; Cheat Sheet</strong>
+            <span>Full-stack tracer · Printable Browser Numbers table</span>
+          </div>
+          <div class="stack-go">Ch 19 →</div>
         </div>
       </div>
     </div>
 
     <div class="chapter-kicker">Handbook Contents</div>
-    <h2 class="section-heading first">Twelve Deep-Dive Chapters</h2>
+    <h2 class="section-heading first">Nineteen Deep-Dive Chapters</h2>
     <div class="curriculum-grid">
       ${cards}
     </div>
