@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'crdt',
-  num: '16',
+  num: '18',
   title: 'Local-First Sync & CRDTs',
   subtitle: 'Offline editing, OPFS, PN-Counters & eventual consistency',
   cardDesc: 'Explore how Figma, Linear, and Zed sync offline edits conflict-free using CRDTs, merging two disconnected peers live against naive last-write-wins.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 16</span>
+      <span>Chapter 18</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">13 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">16.0 Starting from Basics: Why Merging Offline State Is Hard</h2>
+      <h2 class="section-heading first">18.0 Starting from Basics: Why Merging Offline State Is Hard</h2>
       <p>
         Suppose a shopping counter starts at <code>10</code> on both your laptop and your phone. You step onto a subway (offline!). On your phone you tap <strong>+2</strong> (seeing <code>12</code>). On your laptop your teammate taps <strong>+3</strong> (seeing <code>13</code>).
       </p>
@@ -51,7 +51,7 @@ export function render() {
         <li><strong>Idempotent:</strong> <code>merge(A, A) === A</code> — duplicate network packets never double-count!</li>
       </ol>
 
-      <h2 class="section-heading">16.1 How a PN-Counter Never Loses an Edit</h2>
+      <h2 class="section-heading">18.1 How a PN-Counter Never Loses an Edit</h2>
       <p>
         Instead of storing one integer <code>count = 10</code>, a <strong>PN-Counter</strong> stores <em>two tiny maps</em> keyed by Replica ID: one map of total increments <code>P</code> and one map of total decrements <code>N</code>. Each peer only ever writes to its <em>own</em> slot!
       </p>
@@ -64,7 +64,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 16A · Two-Peer Offline Sync</div>
+          <div class="lab-kicker">Lab 18A · Two-Peer Offline Sync</div>
           <div class="lab-title">Naive LWW vs. PN-Counter CRDT Merge Sandbox</div>
         </div>
         <button class="btn btn-sm" id="crdt-reset-btn">Reset Both Peers</button>
@@ -146,7 +146,7 @@ function merge(target, incoming) {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">16.2 Where Local-First Apps Store Data in the Browser</h2>
+      <h2 class="section-heading">18.2 Where Local-First Apps Store Data in the Browser</h2>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -183,7 +183,7 @@ function merge(target, incoming) {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">16.3 Vector Clocks, Delta Sync, Tombstones &amp; List Ordering</h2>
+      <h2 class="section-heading">18.3 Vector Clocks, Delta Sync, Tombstones &amp; List Ordering</h2>
       <ul>
         <li><strong>Wall Clocks Lie—Use Logical Clocks:</strong> Device clocks drift by seconds or minutes! <strong>Lamport Clocks</strong> increment a counter on every event (<code>ts = max(local, remote) + 1</code>). <strong>Vector Clocks</strong> store one counter <em>per peer</em> (<code>{ A: 3, B: 2 }</code>), letting you mathematically prove whether edit X <em>happened before</em> edit Y or happened <em>concurrently</em> offline!</li>
         <li><strong>Three CRDT Sync Strategies:</strong>
@@ -212,7 +212,7 @@ function merge(target, incoming) {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">16.4 Under the Hood of Yjs &amp; Automerge: RGA, RLE, State Vectors &amp; Undo</h2>
+      <h2 class="section-heading">18.4 Under the Hood of Yjs &amp; Automerge: RGA, RLE, State Vectors &amp; Undo</h2>
       <p>
         Simple counters are easy to merge; merging two people editing the same 50,000-word document offline without garbling sentences ("<strong>he</strong>llo" + "<strong>wo</strong>rld" interleaving into "hweolrllod") requires clever sequence algorithms and aggressive memory engineering:
       </p>

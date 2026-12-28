@@ -2,7 +2,7 @@ import { codeWell, deepDive, fitCanvas, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'networking',
-  num: '17',
+  num: '19',
   title: 'Networking: DNS, TLS & HTTP/3',
   subtitle: 'TCP vs. QUIC, HPACK/QPACK, caching & Service Workers',
   readTime: '16 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 17</span>
+      <span>Chapter 19</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">16 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">17.0 First Principles: Latency Beats Bandwidth on Small Assets</h2>
+      <h2 class="section-heading first">19.0 First Principles: Latency Beats Bandwidth on Small Assets</h2>
       <p>
         Most developers assume a 1&nbsp;Gbps fiber line loads pages 10× faster than 100&nbsp;Mbps. In reality, small JS/CSS files finish inside one packet—their speed is dominated by <strong>RTT (Round-Trip Time)</strong>, the speed-of-light travel time from your device to the server and back (~20&nbsp;ms regional, ~150&nbsp;ms intercontinental).
       </p>
@@ -47,7 +47,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 17A · Interactive Waterfall Simulator</span>
+          <span class="lab-kicker">Lab 19A · Interactive Waterfall Simulator</span>
           <span class="lab-title">HTTP/1.1 vs. HTTP/2 vs. HTTP/3 (6 Assets)</span>
         </div>
         <div class="seg-group" id="net-proto">
@@ -83,7 +83,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">17.1 Caching Strategy &amp; Service Worker Interception</h2>
+      <h2 class="section-heading">19.1 Caching Strategy &amp; Service Worker Interception</h2>
       <table class="data-table">
         <thead>
           <tr><th>Header Pattern</th><th>Browser Behavior</th><th>Best For</th></tr>

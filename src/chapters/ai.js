@@ -2,7 +2,7 @@ import { codeWell, deepDive, fitCanvas, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'ai',
-  num: '13',
+  num: '15',
   title: 'In-Browser AI: WebGPU & WebNN',
   subtitle: 'Quantization, matmul tiling, KV-cache math & NPU runtimes',
   readTime: '16 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 13</span>
+      <span>Chapter 15</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">16 min read</span>
       <span class="meta-sep">·</span>
@@ -36,7 +36,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">13.0 First Principles: Why Every Token Reads Gigabytes</h2>
+      <h2 class="section-heading first">15.0 First Principles: Why Every Token Reads Gigabytes</h2>
       <p>
         Generating a single new token in an autoregressive Transformer passes 1 vector through 32+ layers of giant weight matrices. For a <strong>7B model in FP16</strong> (14&nbsp;GB of weights), producing 10 tokens/sec requires streaming <strong>140&nbsp;GB/sec</strong> out of memory—even though the GPU's ALUs sit mostly idle waiting for bytes!
       </p>
@@ -53,7 +53,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 13A · Live Precision Sandbox</span>
+          <span class="lab-kicker">Lab 15A · Live Precision Sandbox</span>
           <span class="lab-title">Quantization Bit-Depth &amp; Signal Error Visualizer</span>
         </div>
         <div class="seg-group" id="ai-quant-bits">
@@ -80,7 +80,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 13B · Interactive VRAM Estimator</span>
+          <span class="lab-kicker">Lab 15B · Interactive VRAM Estimator</span>
           <span class="lab-title">Local Browser LLM Memory &amp; KV-Cache Calculator</span>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">13.1 Execution Stack: WebGPU vs. WebNN &amp; Caching Models</h2>
+      <h2 class="section-heading">15.1 Execution Stack: WebGPU vs. WebNN &amp; Caching Models</h2>
       <ul>
         <li><strong>Always Run Inside a Worker + Cache in OPFS/Cache API:</strong> Loading 2&nbsp;GB of weights on the main thread freezes the tab and re-downloading on every visit kills UX. Stream weights via <code>fetch()</code> chunks straight into the <strong>Cache API or OPFS</strong> (Ch 14).</li>
         <li><strong>WebGPU Compute Tiling:</strong> Naive matrix multiply fetches elements from global VRAM repeatedly. High-speed kernels (WebLLM, Transformers.js v3) load <strong>16×16 tiles into <code>var&lt;workgroup&gt;</code> shared memory</strong> and use subgroup ops (<code>subgroupShuffle</code>) + fused dequantization (unpacking INT4 right inside registers!).</li>
@@ -260,7 +260,7 @@ export function mount(container, cleanup) {
   });
   drawQuant(8);
 
-  // --- Lab 13B: VRAM & KV-Cache Calculator ---
+  // --- Lab 15B: VRAM & KV-Cache Calculator ---
   const paramsEl = container.querySelector('#ai-params');
   const precEl = container.querySelector('#ai-prec');
   const ctxEl = container.querySelector('#ai-ctx');

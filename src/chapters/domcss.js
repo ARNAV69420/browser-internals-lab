@@ -2,7 +2,7 @@ import { codeWell, deepDive, escapeHtml, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'domcss',
-  num: '03',
+  num: '04',
   title: 'DOM, CSS Layout & Compositor',
   subtitle: 'Right-to-left selectors, LayoutNG, stacking contexts & tiles',
   readTime: '17 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 03</span>
+      <span>Chapter 04</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">17 min read</span>
       <span class="meta-sep">·</span>
@@ -36,7 +36,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">3.0 First Principles: Why Styling Is Harder Than It Looks</h2>
+      <h2 class="section-heading first">4.0 First Principles: Why Styling Is Harder Than It Looks</h2>
       <p>
         Every time you toggle a single CSS class on <code>&lt;body&gt;</code>, the browser has to ask thousands of DOM nodes: "Which of these 5,000 CSS rules match you? If two rules set <code>color</code>, who wins? How big is your box? Do you overlap someone else? Which pixels must be redrawn on the GPU?"
       </p>
@@ -44,7 +44,7 @@ export function render() {
         Doing all of that in under <strong>8.33&nbsp;ms</strong> (120&nbsp;Hz) requires ruthless data-structure engineering at every stage: <strong>DOM → CSSOM → Style → Layout → Paint → Layerize → Raster → Composite</strong>.
       </p>
 
-      <h2 class="section-heading">3.1 Right-to-Left Selector Matching &amp; Ancestor Bloom Filters</h2>
+      <h2 class="section-heading">4.1 Right-to-Left Selector Matching &amp; Ancestor Bloom Filters</h2>
       <p>
         Consider the selector <code>main .card ul li a.active</code>. Humans read it left-to-right starting from <code>main</code>. If a browser did that, it would have to explore every subtree under <code>main</code>—most of which don't even contain an <code>&lt;a&gt;</code>!
       </p>
@@ -56,7 +56,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 03A · Selector Engine Stepper</span>
+          <span class="lab-kicker">Lab 04A · Selector Engine Stepper</span>
           <span class="lab-title">Right-to-Left CSS Matching &amp; Bloom Filter Check</span>
         </div>
         <div class="seg-group" id="dc-sel-pick">
@@ -81,7 +81,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.2 LayoutNG: Formatting Contexts &amp; Immutable Fragment Trees</h2>
+      <h2 class="section-heading">4.2 LayoutNG: Formatting Contexts &amp; Immutable Fragment Trees</h2>
       <p>
         Legacy browser layout mutated live box objects in place, causing subtle quadratic bugs where changing one child forced re-measuring the world. Chromium's <strong>LayoutNG</strong> (and modern Gecko/WebKit architectures) treat layout as a cleaner pure function:
       </p>
@@ -91,7 +91,7 @@ export function render() {
         <li><strong>Formatting Contexts:</strong> Elements participate in a <strong>BFC</strong> (Block Formatting Context — vertical stacking, floats &amp; margin collapsing), <strong>IFC</strong> (Inline Formatting Context — line boxes, wrapping, BiDi), <strong>Flex</strong>, or <strong>Grid</strong>. Putting <code>contain: layout style paint</code> creates an isolated boundary so mutations inside never trigger full-page reflow.</li>
       </ul>
 
-      <h2 class="section-heading">3.3 Stacking Contexts &amp; Compositor Layer Explosion</h2>
+      <h2 class="section-heading">4.3 Stacking Contexts &amp; Compositor Layer Explosion</h2>
       <p>
         New developers are constantly surprised when a tooltip with <code>z-index: 99999</code> renders <em>behind</em> a sibling modal with <code>z-index: 2</code>. That happens because <code>z-index</code> is <strong>never global</strong>—it only compares siblings inside the same <strong>Stacking Context</strong>. Properties like <code>opacity &lt; 1</code>, <code>transform</code>, <code>filter</code>, <code>isolation: isolate</code>, <code>backdrop-filter</code>, or <code>position: fixed</code> quietly mint a brand-new stacking context that traps all descendants!
       </p>
@@ -100,7 +100,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 03B · Interactive Visual Trap</span>
+          <span class="lab-kicker">Lab 04B · Interactive Visual Trap</span>
           <span class="lab-title">Stacking Context Trap &amp; GPU Layer Promotion</span>
         </div>
         <div class="seg-group" id="dc-stack-toggle">
@@ -136,7 +136,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">3.4 Paint Display Lists, Tile Rasterization &amp; Layer Explosion</h2>
+      <h2 class="section-heading">4.4 Paint Display Lists, Tile Rasterization &amp; Layer Explosion</h2>
       <p>
         After LayoutNG calculates exact coordinates, the <strong>Paint</strong> stage does <em>not</em> draw pixels yet! It records an ordered <strong>Display List</strong> of vector commands (<code>drawRect</code>, <code>drawTextBlob</code>, <code>clipRRect</code>)—just like GPUI's scene list.
       </p>
@@ -174,11 +174,24 @@ export function render() {
       1,
       'Matching from the target element upward lets the engine skip the vast majority of the DOM using hash buckets and O(1) ancestor Bloom filters.'
     )}
+
+    <div class="prose">
+      <h2 class="section-heading">4.5 Deep Rendering Mechanics: Boxes, Margins, Containing Blocks &amp; Text</h2>
+      <p>
+        Even if you have never read a browser spec before, four subtle layout/paint rules explain 90% of the "weird CSS" developers run into daily:
+      </p>
+      <ul>
+        <li><strong>DOM Tree ≠ Layout Box Tree:</strong> A single DOM node can generate <em>zero</em> layout boxes (<code>display: none</code>), <em>one</em> box (<code>&lt;div&gt;</code>), or <em>multiple</em> boxes (<code>&lt;span&gt;</code> wrapped across 3 lines creates 3 separate inline line-box fragments!). Meanwhile, mixing raw text next to a <code>&lt;div&gt;</code> forces the engine to invent an invisible <strong>anonymous block box</strong> around the text so every sibling inside a BFC obeys uniform rules.</li>
+        <li><strong>Vertical Margin Collapsing (BFC Quirks):</strong> Inside a normal Block Formatting Context, two stacked siblings with <code>margin-bottom: 24px</code> and <code>margin-top: 16px</code> do <em>not</em> sit 40&nbsp;px apart—they collapse to <strong><code>max(24, 16) = 24px</code></strong>! Creating a new BFC (<code>display: flow-root</code>, <code>overflow: hidden</code>, or switching to Flex/Grid) immediately disables margin collapse.</li>
+        <li><strong>Containing Blocks (The <code>position: fixed</code> Surprise):</strong> Everyone expects <code>position: fixed</code> to anchor to the browser window. In reality, placing <code>transform</code>, <code>filter</code>, or <code>backdrop-filter</code> on <em>any ancestor</em> turns that ancestor into the new <strong>containing block</strong>—trapping the fixed modal inside that card!</li>
+        <li><strong>Font Rasterization, Subpixel AA &amp; Hit-Testing:</strong> Straight vector curves become pixels via <strong>hinting</strong> (nudging stems onto integer pixel edges so small text looks crisp), <strong>grayscale or LCD subpixel antialiasing</strong> (lighting individual R/G/B sub-stripes—disabled on transparent GPU layers because background color is unknown!), and <strong>glyph atlas caching</strong>. When you click at <code>(x, y)</code>, the engine runs <strong>hit-testing</strong> backward through the exact same stacking/paint order and inverse-transforms your click through every CSS <code>transform</code> matrix!</li>
+      </ul>
+    </div>
   `;
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 03A: Right-to-Left Selector Stepper ---
+  // --- Lab 04A: Right-to-Left Selector Stepper ---
   const scenarios = {
     match: {
       selector: 'article .card span.badge',
@@ -271,7 +284,7 @@ export function mount(container, cleanup) {
   });
   renderSel();
 
-  // --- Lab 03B: Stacking Context Trap ---
+  // --- Lab 04B: Stacking Context Trap ---
   function setTrap(on) {
     const pa = container.querySelector('#dc-parent-a');
     const lbl = container.querySelector('#dc-parent-a-lbl');

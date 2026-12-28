@@ -2,19 +2,19 @@ import { codeWell, deepDive, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'architecture',
-  num: '19',
+  num: '21',
   title: 'Capstone: Putting It All Together',
   subtitle: 'Collaborative canvas architecture & Browser Numbers cheat sheet',
   readTime: '14 min',
   cardDesc:
-    'Synthesize all 18 previous chapters by tracing a Figma-style collaborative canvas end-to-end—plus a compact, printable "Browser Numbers Every Engineer Should Know" reference sheet.',
+    'Synthesize all 20 previous chapters by tracing a Figma-style collaborative canvas end-to-end—plus a compact, printable "Browser Numbers Every Engineer Should Know" reference sheet.',
   labsCount: 'System Tracer + Cheat Sheet',
 };
 
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 19 · Capstone</span>
+      <span>Chapter 21 · Capstone</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">14 min read</span>
       <span class="meta-sep">·</span>
@@ -37,7 +37,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 19A · End-to-End Request &amp; Frame Tracer</span>
+          <span class="lab-kicker">Lab 21A · End-to-End Request &amp; Frame Tracer</span>
           <span class="lab-title">Trace One User Action Across the Full Stack</span>
         </div>
         <div class="seg-group" id="arch-flow-pick">
@@ -53,7 +53,7 @@ export function render() {
 
     <div class="prose">
       <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.75rem">
-        <h2 class="section-heading">19.1 Browser Numbers Every Engineer Should Know</h2>
+        <h2 class="section-heading">21.1 Browser Numbers Every Engineer Should Know</h2>
         <button class="btn btn-sm" id="arch-print-btn" type="button">⎙ Print Cheat Sheet</button>
       </div>
       <p>Keep these rough orders of magnitude in your head when profiling, sizing budgets, or reviewing architecture docs:</p>
@@ -109,28 +109,28 @@ Storage / Sync Layer     : OPFS snapshot + IDB delta log + WebTransport/WS + Web
 export function mount(container, cleanup) {
   const flows = {
     drag: [
-      ['01 · Main Thread', 'Pointer Event coalesced (`getCoalescedEvents()`) inside VSync frame; no heavy work yet.', 'Ch 01'],
-      ['02 · WASM + SAB', 'Writes updated `(x, y)` directly into a shared `Float32Array`—zero JSON clone, monomorphic state.', 'Ch 02 / 04 / 05'],
-      ['03 · Scene Engine', 'Rust/WASM updates B-tree / R-tree spatial index and computes dirty bounding rect in <0.3 ms.', 'Ch 05 / 09'],
-      ['04 · GPU Render', 'WebGPU/WebGL draws instanced SDF quads + glyph atlas in one batched draw call (≤2 ms!).', 'Ch 07 / 08 / 09'],
-      ['05 · CRDT Delta', 'On pointerup/throttle, emits tiny delta op (`originLeft + client/clock`) with RLE compaction.', 'Ch 16'],
-      ['06 · Transport', 'Encodes 13-byte binary packet via `DataView` over WebTransport datagram / `TCP_NODELAY` WebSocket.', 'Ch 18'],
-      ['07 · Local Persist', 'Worker flushes WAL record to OPFS `SyncAccessHandle` asynchronously with zero frame drop.', 'Ch 14'],
+      ['01 · Main Thread', 'Pointer Event coalesced (`getCoalescedEvents()`) inside VSync frame; no heavy work yet.', 'Ch 03'],
+      ['02 · WASM + SAB', 'Writes updated `(x, y)` directly into a shared `Float32Array`—zero JSON clone, monomorphic state.', 'Ch 05 / 06 / 07'],
+      ['03 · Scene Engine', 'Rust/WASM updates B-tree / R-tree spatial index and computes dirty bounding rect in <0.3 ms.', 'Ch 07 / 11'],
+      ['04 · GPU Render', 'WebGPU/WebGL draws instanced SDF quads + glyph atlas in one batched draw call (≤2 ms!).', 'Ch 09 / 10 / 11'],
+      ['05 · CRDT Delta', 'On pointerup/throttle, emits tiny delta op (`originLeft + client/clock`) with RLE compaction.', 'Ch 18'],
+      ['06 · Transport', 'Encodes 13-byte binary packet via `DataView` over WebTransport datagram / `TCP_NODELAY` WebSocket.', 'Ch 20'],
+      ['07 · Local Persist', 'Worker flushes WAL record to OPFS `SyncAccessHandle` asynchronously with zero frame drop.', 'Ch 16'],
     ],
     open: [
-      ['01 · HTTP/3 + Cache', 'Service Worker serves cached app shell instantaneously; immutable WASM bundle loads in 1 RTT.', 'Ch 17'],
-      ['02 · Security Headers', '`COOP: same-origin` + `COEP: require-corp` unlock `crossOriginIsolated` + `SharedArrayBuffer`.', 'Ch 15'],
-      ['03 · Web Locks + OPFS', 'Tab acquires exclusive `navigator.locks` lease; Worker reads `app.sqlite` via custom OPFS VFS.', 'Ch 14'],
-      ['04 · Streaming WASM', '`WebAssembly.instantiateStreaming()` compiles bytes on background threads as packets arrive.', 'Ch 05'],
-      ['05 · GPU Texture Prep', 'Decodes embedded video/image frames off-thread (`VideoDecoder` / `createImageBitmap`) → GPU.', 'Ch 06 / 12'],
-      ['06 · First Paint', 'Compositor flips full tile buffer before 1 frame budget finishes; `content-visibility` skips offscreen UI.', 'Ch 03'],
+      ['01 · HTTP/3 + Cache', 'Service Worker serves cached app shell instantaneously; immutable WASM bundle loads in 1 RTT.', 'Ch 19'],
+      ['02 · Security Headers', '`COOP: same-origin` + `COEP: require-corp` unlock `crossOriginIsolated` + `SharedArrayBuffer`.', 'Ch 17'],
+      ['03 · Web Locks + OPFS', 'Tab acquires exclusive `navigator.locks` lease; Worker reads `app.sqlite` via custom OPFS VFS.', 'Ch 16'],
+      ['04 · Streaming WASM', '`WebAssembly.instantiateStreaming()` compiles bytes on background threads as packets arrive.', 'Ch 07'],
+      ['05 · GPU Texture Prep', 'Decodes embedded video/image frames off-thread (`VideoDecoder` / `createImageBitmap`) → GPU.', 'Ch 08 / 14'],
+      ['06 · First Paint', 'Compositor flips full tile buffer before 1 frame budget finishes; `content-visibility` skips offscreen UI.', 'Ch 04'],
     ],
     offline: [
-      ['01 · Backoff Reconnect', 'Client detects close code `1006` / `online` event, reconnects with jittered exponential backoff.', 'Ch 18'],
-      ['02 · State Vector Sync', 'Sends compact `{ A: 42, B: 19 }` state vector instead of the full 50 MB document!', 'Ch 16'],
-      ['03 · Delta Reply', 'Peer/server slices only missing RLE run structs and streams compressed binary delta.', 'Ch 16 / 18'],
-      ['04 · Idempotent Merge', 'Worker applies YATA/RGA tie-breaking + tombstones cleanly—no duplicate edits on retry.', 'Ch 16'],
-      ['05 · Persist & Paint', 'OPFS snapshot compacted; GPU scene redraws only changed shapes inside next 8.33 ms frame.', 'Ch 08 / 14'],
+      ['01 · Backoff Reconnect', 'Client detects close code `1006` / `online` event, reconnects with jittered exponential backoff.', 'Ch 20'],
+      ['02 · State Vector Sync', 'Sends compact `{ A: 42, B: 19 }` state vector instead of the full 50 MB document!', 'Ch 18'],
+      ['03 · Delta Reply', 'Peer/server slices only missing RLE run structs and streams compressed binary delta.', 'Ch 18 / 20'],
+      ['04 · Idempotent Merge', 'Worker applies YATA/RGA tie-breaking + tombstones cleanly—no duplicate edits on retry.', 'Ch 18'],
+      ['05 · Persist & Paint', 'OPFS snapshot compacted; GPU scene redraws only changed shapes inside next 8.33 ms frame.', 'Ch 10 / 16'],
     ],
   };
 

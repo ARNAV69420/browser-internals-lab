@@ -93,6 +93,41 @@ export function deepDive(title, bodyHtml) {
   `;
 }
 
+export function liveCodeDrawer(title, code, lang = 'js') {
+  return `
+    <details class="deep-dive live-code-drawer">
+      <summary><span class="live-code-badge">&lt;/&gt; LIVE SOURCE</span> ${escapeHtml(title)}</summary>
+      <div class="dd-content" style="padding:0">
+        <div class="code-well" style="margin:0;border:none;border-radius:0 0 var(--radius-md) var(--radius-md)">
+          <div class="code-header">
+            <span>${escapeHtml(title)}</span>
+            <span style="display:flex;align-items:center;gap:0.55rem">
+              <span>${lang.toUpperCase()}</span>
+              <button class="copy-code-btn" type="button" data-copy-code>Copy</button>
+            </span>
+          </div>
+          <pre><code>${highlightCode(code.trim(), lang)}</code></pre>
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+export function bindCopyButtons(container) {
+  container.querySelectorAll('[data-copy-code]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.closest('.code-well')?.querySelector('pre code')?.textContent || '';
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = 'Copied!';
+      } catch {
+        btn.textContent = 'Select manually';
+      }
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+  });
+}
+
 export function quizHtml(id, question, options, correctIdx, explanation) {
   const saved = getQuizState()[id];
   const optsHtml = options

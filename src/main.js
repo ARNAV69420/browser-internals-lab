@@ -3,15 +3,18 @@ import './styles/layout.css';
 import './styles/labs.css';
 import './styles/features.css';
 
-import { bindQuizzes, createCleanupRegistry } from './components/ui.js';
+import { bindCopyButtons, bindQuizzes, createCleanupRegistry, liveCodeDrawer } from './components/ui.js';
 import { detectRefreshRate } from './components/refreshRate.js';
 import { createSearchPalette } from './components/search.js';
 import { createAnnotationManager } from './components/annotations.js';
+import { LIVE_SOURCES } from './data/liveSources.js';
 
 import * as home from './chapters/home.js';
+import * as browserArch from './chapters/browser-arch.js';
 import * as pipeline from './chapters/pipeline.js';
-import * as jsengine from './chapters/jsengine.js';
+import * as framePipeline from './chapters/frame-pipeline.js';
 import * as domcss from './chapters/domcss.js';
+import * as jsengine from './chapters/jsengine.js';
 import * as workers from './chapters/workers.js';
 import * as wasm from './chapters/wasm.js';
 import * as canvas from './chapters/canvas.js';
@@ -31,9 +34,11 @@ import * as architecture from './chapters/architecture.js';
 
 const MODULES = [
   home,
+  browserArch,
   pipeline,
-  jsengine,
+  framePipeline,
   domcss,
+  jsengine,
   workers,
   wasm,
   canvas,
@@ -258,6 +263,21 @@ function buildPager(activeId) {
   `;
 }
 
+function buildFullLiveSourceBlock(id) {
+  const entry = LIVE_SOURCES[id];
+  if (!entry) return '';
+  return `
+    <div style="margin-top:2.4rem">
+      <div class="chapter-kicker" style="margin-bottom:1.25rem">Full Unminified Live Rendering Code</div>
+      ${liveCodeDrawer(
+        `Complete exact mount() source running this page — ${entry.file} (${entry.lines} lines)`,
+        entry.code,
+        'js'
+      )}
+    </div>
+  `;
+}
+
 let activeCleanup = createCleanupRegistry();
 let currentChapterId = 'home';
 let annotations = null;
@@ -310,7 +330,7 @@ function navigate(id, pushHash = true, afterMount = null) {
 
   const mod = CHAPTER_MAP.get(target);
   const article = document.querySelector('#article');
-  article.innerHTML = mod.render(METAS) + buildPager(target);
+  article.innerHTML = mod.render(METAS) + buildFullLiveSourceBlock(target) + buildPager(target);
 
   // Re-trigger subtle entrance animation
   article.style.animation = 'none';
@@ -319,6 +339,7 @@ function navigate(id, pushHash = true, afterMount = null) {
 
   bindNavButtons(article);
   bindQuizzes(article);
+  bindCopyButtons(article);
   mod.mount(article, activeCleanup);
 
   const homeSearchBtn = article.querySelector('#home-open-search');

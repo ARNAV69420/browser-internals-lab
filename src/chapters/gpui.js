@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'gpui',
-  num: '09',
+  num: '11',
   title: 'GPU-Accelerated UI & GPUI',
   subtitle: 'Zed’s GPUI, SDF quads, glyph atlases & 120 fps batching',
   cardDesc: 'Learn how modern Rust UI engines like Zed’s GPUI bypass DOM layout overhead with a hybrid 3-phase frame, instanced SDF rounded-rect shaders, and GPU glyph atlases.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 09</span>
+      <span>Chapter 11</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">15 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">9.0 Starting from Basics: Why Build a UI Engine on the GPU?</h2>
+      <h2 class="section-heading first">11.0 Starting from Basics: Why Build a UI Engine on the GPU?</h2>
       <p>
         A classic code editor or browser window paints a UI like a stack of sticky notes. Every time you scroll or resize a sidebar, a traditional CPU-heavy engine walks a huge tree of objects, recalculates cascading style rules, re-rasterizes rectangles into CPU RAM, and copies changed pixels over to the graphics card.
       </p>
@@ -75,7 +75,7 @@ export function render() {
         </table>
       </div>
 
-      <h2 class="section-heading">9.1 GPUI’s 3-Phase Frame Pipeline</h2>
+      <h2 class="section-heading">11.1 GPUI’s 3-Phase Frame Pipeline</h2>
       <p>
         Created in Rust by the Zed team, <strong>GPUI</strong> avoids both heavyweight DOM diffing and blind redrawing. State lives inside typed <code>Entity&lt;T&gt;</code> models. When a model changes, you call <code>cx.notify()</code>, which marks the window dirty and schedules a single <strong>3-phase frame</strong>:
       </p>
@@ -158,7 +158,7 @@ impl Render for Counter {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">9.2 How One SDF Shader Draws Every Rounded Card &amp; Shadow</h2>
+      <h2 class="section-heading">11.2 How One SDF Shader Draws Every Rounded Card &amp; Shadow</h2>
       <p>
         In Chapter 05 you saw how a Signed Distance Function draws a 3D sphere without triangles. GPUI uses the <strong>exact same mathematical trick in 2D</strong> for every button, modal, input border, and drop shadow! For a rectangle centered at the origin with half-size <code>b</code> and corner radius <code>r</code>:
       </p>
@@ -174,7 +174,7 @@ impl Render for Counter {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 9A · Interactive SDF UI Primitive</div>
+          <div class="lab-kicker">Lab 11A · Interactive SDF UI Primitive</div>
           <div class="lab-title">GPUI Quad, Border &amp; Analytical Shadow Shader</div>
         </div>
         <div class="seg-group" id="gpui-mode-group">
@@ -211,7 +211,7 @@ impl Render for Counter {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">9.3 Batching Draw Calls &amp; The GPU Glyph Atlas</h2>
+      <h2 class="section-heading">11.3 Batching Draw Calls &amp; The GPU Glyph Atlas</h2>
       <p>
         Sending one draw command per rectangle kills GPU throughput because of CPU-to-GPU driver overhead. GPUI solves this with <strong>instanced primitive batching</strong>: it sorts draw primitives by <em>paint order</em> and <em>primitive kind</em> (shadows, quads, sprites, monochrome text glyphs) into contiguous GPU buffers. Drawing <strong>1,200 rounded cards</strong> takes roughly <strong>2 draw calls</strong> instead of 1,200!
       </p>
@@ -223,7 +223,7 @@ impl Render for Counter {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 9B · Batching &amp; Atlas Visualizer</div>
+          <div class="lab-kicker">Lab 11B · Batching &amp; Atlas Visualizer</div>
           <div class="lab-title">CPU Draw Call Overhead: Naive vs. GPUI Instancing</div>
         </div>
         <div class="seg-group" id="gpui-batch-group">
@@ -267,7 +267,7 @@ impl Render for Counter {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">9.4 Inside the GPU Instance Buffer, Subpixel Text &amp; Hitboxes</h2>
+      <h2 class="section-heading">11.4 Inside the GPU Instance Buffer, Subpixel Text &amp; Hitboxes</h2>
       <p>
         Every rounded rectangle you see in a GPUI window is literally a compact C-layout struct (<code>#[repr(C)]</code>) appended directly to a GPU vertex/storage buffer during the <code>paint</code> phase:
       </p>
@@ -311,7 +311,7 @@ pub struct GpuQuad {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">9.5 Text Shaping, Ropes for 1M-Line Files &amp; Async UI Architecture</h2>
+      <h2 class="section-heading">11.5 Text Shaping, Ropes for 1M-Line Files &amp; Async UI Architecture</h2>
       <ul>
         <li><strong>Why Drawing Text Is Secretly the Hardest Problem:</strong> You can't loop over UTF-8 bytes and advance <code>x += 8</code>! Real text needs <strong>Shaping</strong> (HarfBuzz / CoreText / DirectWrite) to combine <code>f</code>+<code>i</code> or <code>=</code>+<code>&gt;</code> into ligatures, apply negative kerning on <code>AV</code>, stack combining diacritics, split <strong>bidirectional (BiDi)</strong> runs mixing English LTR + Arabic/Hebrew RTL, and fall back to color emoji fonts (drawn from a separate RGBA emoji atlas!).</li>
         <li><strong>How Zed Opens a 1,000,000-Line File Instantly (Ropes + Virtualization):</strong> Flat strings take O(n) to insert near line 1. Editors store buffers in a <strong>Rope</strong> (a B-tree of small string chunks augmented with line counts, byte lengths, and UTF-16 lengths at every internal node!). Finding line <code>500,000</code>, inserting text, or computing scroll height takes <strong>O(log n)</strong>—and the paint pass only constructs Elements for the ~45 visible rows on screen!</li>
@@ -322,7 +322,7 @@ pub struct GpuQuad {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 9A: Interactive 2D SDF Rounded Card & Shadow Field ---
+  // --- Lab 11A: Interactive 2D SDF Rounded Card & Shadow Field ---
   const sdfCanvas = container.querySelector('#gpui-sdf-canvas');
   const SW = 520, SH = 260;
   const sCtx = sdfCanvas.getContext('2d');
@@ -432,7 +432,7 @@ export function mount(container, cleanup) {
   });
   drawSDF();
 
-  // --- Lab 9B: Glyph Atlas & Draw-Call Batching ---
+  // --- Lab 11B: Glyph Atlas & Draw-Call Batching ---
   const aCanvas = container.querySelector('#gpui-atlas-canvas');
   let batchMode = 'gpui';
   const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789{}[]=>';

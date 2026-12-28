@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'procedural',
-  num: '10',
+  num: '12',
   title: 'Procedural Noise & Spatial Math',
   subtitle: 'fBM, domain warping & Marching Squares contours',
   cardDesc: 'Generate organic terrain maps using quintic Perlin/value noise, fractal Brownian motion, domain warping, and live Marching Squares topographic isolines.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 10</span>
+      <span>Chapter 12</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">11 min read</span>
     </div>
@@ -33,7 +33,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">10.0 Starting from Basics: Making Randomness Look Natural</h2>
+      <h2 class="section-heading first">12.0 Starting from Basics: Making Randomness Look Natural</h2>
       <p>
         If you pick a random brightness for every pixel using <code>Math.random()</code>, you get harsh TV static—neighboring pixels have zero relationship with each other. Real mountains, clouds, and coastlines have <strong>spatial coherence</strong>: if you are standing on a high mountain peak, taking one step east almost always keeps you high up!
       </p>
@@ -46,7 +46,7 @@ export function render() {
         <li><strong>Layer multiple copies (Octaves):</strong> one blurry wave builds big continents; add a second wave at <em>2× frequency and ½ height</em> for hills; add a third at <em>4× frequency and ¼ height</em> for boulders and ridges! That sum is <strong>Fractal Brownian Motion (fBM)</strong>.</li>
       </ol>
 
-      <h2 class="section-heading">10.1 Topographic fBM, Domain Warping &amp; Marching Squares</h2>
+      <h2 class="section-heading">12.1 Topographic fBM, Domain Warping &amp; Marching Squares</h2>
       <p>
         Slide <strong>Octaves</strong> from 1 to 6 and watch rolling hills sharpen into craggy ridges. Enable <strong>Domain Warp</strong> to distort the input coordinates using a second fBM field—immediately turning gentle bumps into swirling marble veins and ocean currents. Toggle <strong>Contour Isolines</strong> to overlay live <strong>Marching Squares</strong> elevation bands directly on top of the scalar heightfield.
       </p>
@@ -55,7 +55,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 10A · Interactive Heightfield Atlas</div>
+          <div class="lab-kicker">Lab 12A · Interactive Heightfield Atlas</div>
           <div class="lab-title">fBM Terrain, Domain Warping &amp; Marching Squares</div>
         </div>
         <div style="display:flex;gap:0.45rem;align-items:center">
@@ -137,7 +137,7 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
     )}
 
     <div class="prose">
-      <h2 class="section-heading">10.2 Noise Families &amp; Practical Procedural Recipes</h2>
+      <h2 class="section-heading">12.2 Noise Families &amp; Practical Procedural Recipes</h2>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -179,7 +179,7 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">10.3 True Gradient Noise, Surface Normals &amp; Seamless Tiling</h2>
+      <h2 class="section-heading">12.3 True Gradient Noise, Surface Normals &amp; Seamless Tiling</h2>
       <p>
         While Value Noise assigns a random <em>height</em> to each grid corner, true <strong>Perlin Gradient Noise</strong> assigns a random unit <em>direction vector</em> <code>g</code> and computes the dot product <code>dot(g, p − corner)</code>. Because the dot product equals zero at every grid corner, gradients cross zero naturally—eliminating blocky "plateau" artifacts!
       </p>
@@ -208,7 +208,7 @@ const height = fbm(x + warpStrength * warp, y + warpStrength * warp, octaves, la
     )}
 
     <div class="prose">
-      <h2 class="section-heading">10.4 Integer Hashes, Divergence-Free Curl Noise &amp; Erosion</h2>
+      <h2 class="section-heading">12.4 Integer Hashes, Divergence-Free Curl Noise &amp; Erosion</h2>
       <ul>
         <li><strong>Why <code>fract(sin(dot(...)) * 43758.5)</code> Breaks Across GPUs:</strong> Classic Shadertoy sine hashes produce visibly different patterns on Apple M-series vs. NVIDIA vs. Intel GPUs (and lose precision far from the origin!). In production shaders and procedural games, use a deterministic <strong>integer bit-mixing hash</strong> (like <strong>PCG / Wang / xxHash</strong>) operating on <code>u32</code> grid coordinates.</li>
         <li><strong>Curl Noise (Incompressible Swirls):</strong> If you push particles along raw noise vectors, they awkwardly clump into dark "sinks" and explode out of "sources". Taking the <strong>2D Curl</strong> <code>v = (∂N/∂y, −∂N/∂x)</code> guarantees <strong>zero divergence</strong> (<code>∇·v = 0</code>)—fluid, smoke, and magic dust flow cleanly around obstacles forever without clumping!</li>

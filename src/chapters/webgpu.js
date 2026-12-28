@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'webgpu',
-  num: '08',
+  num: '10',
   title: 'WebGPU & Compute Shaders',
   subtitle: 'WGSL, workgroups, GPGPU & browser AI',
   cardDesc: 'Move beyond WebGL with explicit command buffers, WGSL compute shaders, interactive workgroup dispatch visualization, and a live flow-field particle simulation.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 08</span>
+      <span>Chapter 10</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">14 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">8.0 Starting from Basics: What Changed from WebGL to WebGPU?</h2>
+      <h2 class="section-heading first">10.0 Starting from Basics: What Changed from WebGL to WebGPU?</h2>
       <p>
         In WebGL, drawing a triangle feels like flipping dozens of invisible switches on a wall (<em>"bind texture slot 0, enable depth test, pick shader program, bind vertex buffer…"</em>). Because any switch can change before <code>drawArrays()</code>, the browser driver must re-validate the entire configuration constantly on the CPU.
       </p>
@@ -77,7 +77,7 @@ export function render() {
         </table>
       </div>
 
-      <h2 class="section-heading">8.1 Workgroups &amp; Dispatch Grid Math</h2>
+      <h2 class="section-heading">10.1 Workgroups &amp; Dispatch Grid Math</h2>
       <p>
         Suppose you want to simulate <strong>500,000 particles</strong> every frame. In JavaScript, a single <code>for</code> loop updates them one by one. In a WebGPU compute shader, you tell the GPU: <em>"Run this function once per particle in parallel!"</em>
       </p>
@@ -89,7 +89,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 8A · Compute Dispatch Explorer</div>
+          <div class="lab-kicker">Lab 10A · Compute Dispatch Explorer</div>
           <div class="lab-title">Workgroup Tiling &amp; Invocation Guard Visualizer</div>
         </div>
         <div id="wgpu-support-badge" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-blue)">Checking navigator.gpu…</div>
@@ -134,7 +134,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">8.2 Live Parallel Flow-Field Particle Compute Sim</h2>
+      <h2 class="section-heading">10.2 Live Parallel Flow-Field Particle Compute Sim</h2>
       <p>
         Every frame below simulates thousands of independent particles advecting through a continuous curl-like vector field—the exact structure of a <code>@compute</code> storage-buffer kernel updating <code>Particle.pos</code> and <code>Particle.vel</code> in parallel. Drag across the viewport to drop a gravity/vortex attractor!
       </p>
@@ -143,7 +143,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 8B · GPGPU Kernel Structure</div>
+          <div class="lab-kicker">Lab 10B · GPGPU Kernel Structure</div>
           <div class="lab-title">Parallel Particle Flow-Field (Interactive Vortex)</div>
         </div>
         <div class="seg-group" id="wgpu-force-group">
@@ -221,7 +221,7 @@ device.queue.submit([encoder.finish()]);`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">8.3 WGSL Alignment Traps, Staging Readback &amp; Error Scopes</h2>
+      <h2 class="section-heading">10.3 WGSL Alignment Traps, Staging Readback &amp; Error Scopes</h2>
       <p>
         The single most frustrating bug when learning WebGPU is silent garbage data caused by <strong>GPU struct alignment rules</strong>. Unlike tightly packed JS arrays, WGSL enforces strict hardware byte alignments:
       </p>
@@ -304,7 +304,7 @@ if (err) console.error('WebGPU validation error:', err.message);`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">8.4 Tiled Shared Memory, Bind Group Tiers &amp; GPU-Driven Rendering</h2>
+      <h2 class="section-heading">10.4 Tiled Shared Memory, Bind Group Tiers &amp; GPU-Driven Rendering</h2>
       <ul>
         <li><strong>Why <code>workgroupBarrier()</code> Makes Matrix Multiply 16× Faster:</strong> Naive matmul reads global VRAM on every multiply-add. Tiling loads a <code>16×16</code> patch of matrices <code>A</code> and <code>B</code> into ultra-fast on-chip SRAM (<code>var&lt;workgroup&gt; tileA</code>), calls <strong><code>workgroupBarrier()</code></strong> so every thread waits until the tile finishes loading, computes 16 multiply-adds from SRAM, and repeats—slashing DRAM bandwidth by <strong>16×</strong>!</li>
         <li><strong>Bind Group Update Frequency:</strong> Organize resources by how often they change: <code>@group(0)</code> = per-frame globals (camera, time, lights), <code>@group(1)</code> = per-material (textures, samplers), <code>@group(2)</code> = per-object transforms. Rebinding only the dirty group avoids rebuilding descriptor tables every draw.</li>
@@ -342,7 +342,7 @@ export function mount(container, cleanup) {
     }
   }
 
-  // --- Lab 8A: Workgroup Dispatch Grid ---
+  // --- Lab 10A: Workgroup Dispatch Grid ---
   const gCanvas = container.querySelector('#wgpu-grid-canvas');
   function drawGrid() {
     const N = Number(container.querySelector('#wgpu-n').value);
@@ -394,7 +394,7 @@ export function mount(container, cleanup) {
   container.querySelector('#wgpu-wg').addEventListener('change', drawGrid);
   drawGrid();
 
-  // --- Lab 8B: Flow-Field Particle Compute Sim ---
+  // --- Lab 10B: Flow-Field Particle Compute Sim ---
   const pCanvas = container.querySelector('#wgpu-part-canvas');
   const PW = 680, PH = 250;
   let forceMode = 'curl';

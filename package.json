@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
-    "dev": "node scripts/build-wasm.mjs && vite",
-    "build": "node scripts/build-wasm.mjs && vite build",
+    "build:sources": "node scripts/build-live-sources.mjs",
+    "dev": "node scripts/build-wasm.mjs && node scripts/build-live-sources.mjs && vite",
+    "build": "node scripts/build-wasm.mjs && node scripts/build-live-sources.mjs && vite build",
     "preview": "vite preview"
   },
   "devDependencies": {

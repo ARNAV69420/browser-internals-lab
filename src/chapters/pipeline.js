@@ -1,74 +1,20 @@
-import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
+import { codeWell, deepDive, fitCanvas, liveCodeDrawer, quizHtml } from '../components/ui.js';
 import { getFrameBudgetMs, getTargetHz } from '../components/refreshRate.js';
 
 export const meta = {
   id: 'pipeline',
-  num: '01',
-  title: 'Event Loop & Frame Pipeline',
-  subtitle: 'Microtasks, reflow thrashing & the 16.67 ms budget',
-  cardDesc: 'Step through real Event Loop execution puzzles and trigger live GPU-composited vs. layout-thrashing animations on 120 DOM nodes.',
-  readTime: '12 min read',
+  num: '02',
+  title: 'The Event Loop & Queues',
+  subtitle: 'Call Stack, microtasks, rAF, tasks & yielding long work',
+  cardDesc: 'Built strictly from plain JavaScript: step through 2 real Event Loop puzzles and see live why synchronous loops freeze frames while yielding keeps animations smooth.',
+  readTime: '14 min',
   labsCount: '2 Live Labs',
 };
 
-const EV_STEPS = [
-  { desc: 'Start executing top-level synchronous <script>.', stack: ['<script>'], micro: [], macro: [], raf: [], log: [] },
-  { desc: 'console.log("1: sync start") executes immediately on Call Stack.', stack: ['<script>', 'log("1")'], micro: [], macro: [], raf: [], log: ['1: sync start'] },
-  { desc: 'setTimeout(..., 0) registers a macrotask timer with Web APIs.', stack: ['<script>'], micro: [], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start'] },
-  { desc: 'Promise.resolve().then(...) queues a high-priority microtask.', stack: ['<script>'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start'] },
-  { desc: 'requestAnimationFrame schedules a paint-aligned callback before render.', stack: ['<script>'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start'] },
-  { desc: 'console.log("2: sync end") runs; Call Stack becomes empty.', stack: ['<script>', 'log("2")'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end'] },
-  { desc: 'Microtask queue drains COMPLETELY before any render or macrotask!', stack: ['then cb', 'queueMicrotask()'], micro: ['nested → "3b"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end', '3: microtask'] },
-  { desc: 'Even newly queued microtasks run RIGHT NOW before paint or setTimeout.', stack: ['nested microtask'], micro: [], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask'] },
-  { desc: 'Browser hits vsync frame opportunity → runs rAF → Style → Layout → Paint → Composite!', stack: ['rAF cb'], micro: [], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask', '4: rAF before paint'] },
-  { desc: 'Finally, next event-loop turn pops the macrotask from Task Queue.', stack: ['timeout cb'], micro: [], macro: [], raf: [], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask', '4: rAF before paint', '5: setTimeout(0)'] },
-];
-
-export function render() {
-  return `
-    <div class="chapter-kicker">
-      <span>Chapter 01</span>
-      <span class="meta-sep">·</span>
-      <span class="meta-time">12 min read</span>
-    </div>
-    <h1 class="chapter-title">Event Loop &amp; Frame Pipeline</h1>
-    <p class="chapter-lead">
-      To hit silky <strong>60&nbsp;fps</strong>, the browser gets just <strong>16.67&nbsp;ms</strong> per frame—and only ~10&nbsp;ms of that is available to your JavaScript before Style, Layout, Paint, and Compositing consume the rest. Knowing exact queue priorities and avoiding forced synchronous layouts is the difference between fluid apps and jank.
-    </p>
-
-    <div class="takeaways">
-      <div class="takeaways-label">What you will master</div>
-      <ul>
-        <li>Exact execution ordering: Synchronous Call Stack → <strong>All</strong> Microtasks → <code>requestAnimationFrame</code> &amp; Render → Next Macrotask.</li>
-        <li>The five rendering stages: JavaScript → Style → Layout (Reflow) → Paint → Composite.</li>
-        <li>Why animating <code>transform</code>/<code>opacity</code> skips Layout and Paint entirely on the GPU compositor thread.</li>
-        <li>What causes <strong>layout thrashing</strong> (interleaved DOM writes followed by geometry reads).</li>
-      </ul>
-    </div>
-
-    <div class="prose">
-      <h2 class="section-heading first">1.0 Starting from Basics: What Is the Event Loop?</h2>
-      <p>
-        JavaScript only executes <strong>one function at a time</strong> on the <strong>Call Stack</strong>—a last-in, first-out list of active function calls. So how can a web page simultaneously wait for a network <code>fetch()</code>, listen for clicks, tick a timer, and repaint animations without getting stuck?
-      </p>
-      <p>
-        The browser runs an endless coordinator called the <strong>Event Loop</strong>. When your code sets a timer or awaits a Promise, the browser hands that waiting work to outside subsystems and drops the finished callback into a line (a <strong>queue</strong>). Every time the Call Stack becomes empty, the Event Loop checks the queues in strict priority order:
-      </p>
-      <ol>
-        <li><strong>Microtask Queue (VIP lane):</strong> <code>Promise.then()</code>, <code>async/await</code> continuations, <code>queueMicrotask()</code>. The loop drains <em>every single microtask</em>—even new ones added while draining!</li>
-        <li><strong>Rendering Step (every ~16.67&nbsp;ms on a 60&nbsp;Hz display):</strong> Runs <code>requestAnimationFrame</code> callbacks, then executes the pixel pipeline: <strong>Style</strong> (which CSS rules apply) → <strong>Layout</strong> (box sizes &amp; positions) → <strong>Paint</strong> (draw pixels into layers) → <strong>Composite</strong> (stack layers on the GPU).</li>
-        <li><strong>Macrotask / Task Queue (Standard lane):</strong> <code>setTimeout</code>, clicks, scroll, network responses—picks just <em>one</em> task per loop turn so the browser stays responsive.</li>
-      </ol>
-
-      <h2 class="section-heading">1.1 Interactive Event Loop Stepper</h2>
-      <p>
-        Step forward through a classic multi-queue JavaScript snippet. Pay close attention to what happens when a microtask queues <em>another</em> microtask: the engine keeps draining the microtask queue until it is completely empty, starving both rendering and <code>setTimeout(0)</code> until done.
-      </p>
-    </div>
-
-    ${codeWell(
-      'Execution trace source',
-      `console.log("1: sync start");
+const PUZZLES = {
+  basic: {
+    title: 'Promise vs. rAF vs. setTimeout(0)',
+    code: `console.log("1: sync start");
 setTimeout(() => console.log("5: setTimeout(0)"), 0);
 Promise.resolve().then(() => {
   console.log("3: microtask");
@@ -76,22 +22,136 @@ Promise.resolve().then(() => {
 });
 requestAnimationFrame(() => console.log("4: rAF before paint"));
 console.log("2: sync end");`,
-      'js'
-    )}
+    steps: [
+      { desc: 'Start executing top-level synchronous <script>.', stack: ['<script>'], micro: [], macro: [], raf: [], log: [] },
+      { desc: 'console.log("1: sync start") executes immediately on Call Stack.', stack: ['<script>', 'log("1")'], micro: [], macro: [], raf: [], log: ['1: sync start'] },
+      { desc: 'setTimeout(..., 0) registers a timer in the host; callback goes to Task Queue later.', stack: ['<script>'], micro: [], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start'] },
+      { desc: 'Promise.resolve().then(...) queues a high-priority Microtask.', stack: ['<script>'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start'] },
+      { desc: 'requestAnimationFrame asks the browser: "call me right before the next screen paint!"', stack: ['<script>'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start'] },
+      { desc: 'console.log("2: sync end") runs; Call Stack is now empty.', stack: ['<script>', 'log("2")'], micro: ['then cb → "3"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end'] },
+      { desc: 'Microtask queue drains COMPLETELY before any render or setTimeout!', stack: ['then cb', 'queueMicrotask()'], micro: ['nested → "3b"'], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end', '3: microtask'] },
+      { desc: 'Even nested microtasks cut ahead of BOTH painting and setTimeout(0).', stack: ['nested microtask'], micro: [], macro: ['timeout cb → "5"'], raf: ['rAF cb → "4"'], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask'] },
+      { desc: 'Next VSync arrives → browser runs rAF, then Style → Layout → Paint → Composite!', stack: ['rAF cb'], micro: [], macro: ['timeout cb → "5"'], raf: [], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask', '4: rAF before paint'] },
+      { desc: 'Next event-loop turn pops ONE macrotask from the Task Queue.', stack: ['timeout cb'], micro: [], macro: [], raf: [], log: ['1: sync start', '2: sync end', '3: microtask', '3b: nested microtask', '4: rAF before paint', '5: setTimeout(0)'] },
+    ],
+  },
+  async: {
+    title: 'async / await Is Just Microtasks',
+    code: `async function work() {
+  console.log("A: inside async (sync!)");
+  await Promise.resolve();
+  console.log("C: after await (microtask!)");
+}
+work();
+console.log("B: right after calling work()");`,
+    steps: [
+      { desc: 'Calling work() starts executing synchronously—it does NOT wait yet!', stack: ['<script>', 'work()'], micro: [], macro: [], raf: [], log: [] },
+      { desc: 'Everything BEFORE the first "await" runs immediately on the Call Stack.', stack: ['<script>', 'work()', 'log("A")'], micro: [], macro: [], raf: [], log: ['A: inside async (sync!)'] },
+      { desc: 'Hits "await": JS pauses work(), returns a pending Promise, and schedules the rest as a Microtask.', stack: ['<script>'], micro: ['resume work() → "C"'], macro: [], raf: [], log: ['A: inside async (sync!)'] },
+      { desc: 'Back in caller: console.log("B") runs right away before work() resumes!', stack: ['<script>', 'log("B")'], micro: ['resume work() → "C"'], macro: [], raf: [], log: ['A: inside async (sync!)', 'B: right after calling work()'] },
+      { desc: 'Call Stack is empty → Event Loop drains Microtasks → resumes work() after await!', stack: ['resume work()', 'log("C")'], micro: [], macro: [], raf: [], log: ['A: inside async (sync!)', 'B: right after calling work()', 'C: after await (microtask!)'] },
+    ],
+  },
+};
+
+const YIELD_LIVE_SRC = `// Rolling frame-time bar chart + spinning indicator
+function tick(now) {
+  const dt = Math.max(1, now - lastT);
+  lastT = now;
+  angle += dt * 0.004; // smooth spinner reveals ANY main-thread stall immediately!
+
+  hist.push(Math.min(dt, 140));
+  if (hist.length > 90) hist.shift();
+
+  // Draw rolling bar graph vs green 16.67ms / 8.33ms budget line
+  const budgetMs = getFrameBudgetMs();
+  hist.forEach((frameMs, i) => {
+    const bh = Math.max(2, (frameMs / 140) * (h - 14));
+    ctx.fillStyle = frameMs <= budgetMs * 1.15 ? '#52ba9f'
+                  : frameMs <= 40 ? '#e0b45c' : '#e0724c';
+    ctx.fillRect(i * bw, h - bh, Math.max(1.5, bw - 1), bh);
+  });
+
+  rafId = requestAnimationFrame(tick);
+}
+
+// Blocking button: stalls the single JS Call Stack for 110ms synchronously!
+function blockMainThread() {
+  const end = performance.now() + 110;
+  while (performance.now() < end) {} // browser CANNOT paint or click!
+}
+
+// Chunked button: breaks 110ms of work into tiny ~4ms slices + yields!
+async function runYieldedWork() {
+  for (let chunk = 0; chunk < 28; chunk++) {
+    const end = performance.now() + 3.8;
+    while (performance.now() < end) {}
+    await new Promise((r) => setTimeout(r, 0)); // let browser paint & handle clicks!
+  }
+}`;
+
+export function render() {
+  return `
+    <div class="chapter-kicker">
+      <span>Chapter 02 · Runtime Scheduling</span>
+      <span class="meta-sep">·</span>
+      <span class="meta-time">14 min read</span>
+      <span class="meta-sep">·</span>
+      <span class="meta-time">Event Loop &amp; Queues</span>
+    </div>
+    <h1 class="chapter-title">The Event Loop &amp; Queues (How JS Never Freezes)</h1>
+    <p class="chapter-lead">
+      Inside every tab's Renderer Process, your JavaScript runs on <strong>one single thread</strong>. That means JS can only execute <em>one line of code at a time</em>—and while it runs, the browser cannot repaint the screen or respond to a click! The <strong>Event Loop</strong> is the traffic cop that keeps everything feeling simultaneous.
+    </p>
+
+    <div class="takeaways">
+      <div class="takeaways-label">What you will master</div>
+      <ul>
+        <li>How the <strong>Call Stack</strong>, <strong>Microtask Queue</strong>, <strong>rAF / Render step</strong>, and <strong>Task (Macrotask) Queue</strong> interact.</li>
+        <li>Why <code>async / await</code> isn't threads or magic—everything after <code>await</code> is just a microtask!</li>
+        <li>Why a <code>while</code> loop freezes animations, and how <strong>chunking + yielding</strong> (<code>setTimeout(0)</code> / <code>scheduler.yield()</code>) keeps frames smooth.</li>
+        <li>The classic footgun: <strong>microtask starvation</strong> (locking up a tab with zero CPU loops!).</li>
+      </ul>
+    </div>
+
+    <div class="prose">
+      <h2 class="section-heading first">2.0 Plain-JS Analogy: One Chef, Three Order Rails</h2>
+      <p>
+        Imagine a tiny kitchen with <strong>one chef</strong> (the Main Thread). The chef can only chop one vegetable at a time (the <strong>Call Stack</strong>). Whenever the chef finishes their current task and the cutting board is empty, they check three order rails in <strong>strict priority order</strong>:
+      </p>
+      <ol>
+        <li><strong>Microtask Queue (VIP Rail):</strong> <code>Promise.then()</code>, <code>async/await</code> resumes, <code>queueMicrotask()</code>. The chef finishes <em>every single ticket</em> on this rail—even new tickets pinned there while cooking!</li>
+        <li><strong>Render Step (Every 8.33 or 16.67&nbsp;ms):</strong> If it's time for the monitor's next VSync tick, the chef calls <code>requestAnimationFrame()</code> callbacks and hands the updated page to the pixel pipeline (Chapter 03!).</li>
+        <li><strong>Task / Macrotask Queue (Standard Rail):</strong> <code>setTimeout</code>, mouse clicks, keyboard presses, finished <code>fetch()</code> chunks. The chef takes <em>just one ticket</em>, runs it, then immediately re-checks the VIP Microtask rail again!</li>
+      </ol>
+
+      <h2 class="section-heading">2.1 Interactive Event Loop Stepper (2 Puzzles)</h2>
+      <p>
+        Pick a snippet below and step forward line by line. Watch the <strong>Call Stack</strong> empty out before the Microtask rail starts draining!
+      </p>
+    </div>
 
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 1A · Runtime Queues</div>
+          <div class="lab-kicker">Lab 2A · Runtime Queues</div>
           <div class="lab-title">Step-by-Step Event Loop Visualizer</div>
         </div>
-        <div style="display:flex;gap:0.45rem">
+        <div class="seg-group" id="ev-puzzle-pick">
+          <button class="seg-btn active" data-pz="basic">Puzzle 1: Promise vs rAF vs Timeout</button>
+          <button class="seg-btn" data-pz="async">Puzzle 2: async / await</button>
+        </div>
+      </div>
+      <div class="lab-body">
+        <div class="code-well" style="margin-top:0;margin-bottom:0.85rem">
+          <div class="code-header"><span id="ev-code-title">Source</span><span>JS</span></div>
+          <pre><code id="ev-code-src"></code></pre>
+        </div>
+        <div style="display:flex;gap:0.45rem;margin-bottom:0.85rem;flex-wrap:wrap">
           <button class="btn btn-sm" id="ev-prev-btn">← Prev</button>
           <button class="btn btn-sm btn-primary" id="ev-next-btn">Next Step →</button>
           <button class="btn btn-sm" id="ev-reset-btn">Reset</button>
         </div>
-      </div>
-      <div class="lab-body">
         <div class="hex-detail" id="ev-desc" style="margin-top:0;margin-bottom:0.85rem"></div>
         <div class="ev-grid">
           <div class="ev-col"><div class="ev-col-title">Call Stack</div><div id="ev-stack"></div></div>
@@ -100,463 +160,194 @@ console.log("2: sync end");`,
           <div class="ev-col"><div class="ev-col-title">Task Queue (Macro)</div><div id="ev-macro"></div></div>
         </div>
         <div class="code-well" style="margin-top:0.85rem;margin-bottom:0">
-          <div class="code-header"><span>Console Output</span><span id="ev-step-lbl">Step 1 / 10</span></div>
+          <div class="code-header"><span>Console Output</span><span id="ev-step-lbl">Step 1</span></div>
           <pre id="ev-log" style="min-height:48px;color:#9bc99b"></pre>
         </div>
       </div>
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">1.2 Compositor-Only Motion vs. Layout Thrashing</h2>
+      <h2 class="section-heading">2.2 Why Synchronous Loops Freeze the Screen (And How to Yield)</h2>
       <p>
-        Not all CSS properties cost the same to animate. Compare three live animation strategies driving <strong>120 DOM boxes</strong> simultaneously:
+        Remember: while JavaScript sits inside a 110&nbsp;ms <code>for</code> loop, <strong>the Event Loop cannot reach the Render Step</strong>. Click the two buttons below and watch the spinning wheel and rolling frame-time bar chart!
       </p>
-      <ul>
-        <li><strong><code>transform: translate()</code> (Fastest):</strong> Skips Style/Layout/Paint and hands a matrix directly to the GPU compositor thread.</li>
-        <li><strong><code>top / left</code> (Medium):</strong> Dirties geometry every frame, forcing CPU Layout + Paint + Layer upload.</li>
-        <li><strong>Forced Synchronous Reflow (Worst):</strong> Writing <code>style.left</code> and then immediately reading <code>offsetHeight</code> inside the same loop forces the browser to recompute layout <em>120 separate times in a single frame!</em></li>
-      </ul>
     </div>
 
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 1B · Real DOM Stress Test</div>
-          <div class="lab-title">Compositor vs. Layout vs. Forced Reflow Arena</div>
+          <span class="lab-kicker">Lab 2B · Live Frame-Time Monitor</span>
+          <span class="lab-title">Blocking Loop vs. Yielded Chunked Work</span>
         </div>
-        <div class="seg-group" id="thrash-mode-group">
-          <button class="seg-btn active" data-mode="transform">transform (GPU)</button>
-          <button class="seg-btn" data-mode="topleft">left/top (Layout)</button>
-          <button class="seg-btn" data-mode="thrash">Forced Reflow (Thrash)</button>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+          <button class="btn btn-sm btn-warn" id="ev-block-btn">Block 110 ms (Sync!)</button>
+          <button class="btn btn-sm btn-teal" id="ev-yield-btn">Run 110 ms Yielded</button>
         </div>
       </div>
       <div class="lab-body">
-        <div class="thrash-arena" id="thrash-arena"></div>
-        <div style="margin-top:0.75rem" class="lab-stage">
-          <canvas id="thrash-graph" width="680" height="84"></canvas>
+        <div class="lab-stage">
+          <canvas id="ev-yield-canvas" width="760" height="120"></canvas>
         </div>
         <div class="metrics-row">
-          <div class="metric-box">
-            <div class="metric-label">Frame JS+Layout Work</div>
-            <div class="metric-value teal" id="thrash-work-val">— ms</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">Estimated FPS</div>
-            <div class="metric-value blue" id="thrash-fps-val">—</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">Pipeline Stages Hit</div>
-            <div class="metric-value" id="thrash-stages-val">Composite only</div>
-          </div>
+          <div class="metric-box"><div class="metric-label">Last Frame Delta</div><div class="metric-value teal" id="ev-dt-val">— ms</div></div>
+          <div class="metric-box"><div class="metric-label">Worst Spike (recent)</div><div class="metric-value" id="ev-spike-val">— ms</div></div>
+          <div class="metric-box"><div class="metric-label">Target Frame Budget</div><div class="metric-value blue" id="ev-budget-val">— ms</div></div>
         </div>
+        <div class="lab-caption">Notice how <strong>Block 110 ms</strong> freezes the spinner solid and throws a huge red spike (~110 ms!), whereas <strong>Run 110 ms Yielded</strong> does the <em>exact same total CPU work</em> while keeping every single frame green and responsive!</div>
       </div>
+    </div>
+
+    ${liveCodeDrawer('Lab 2B — Exact live frame-time monitor & yielding code', YIELD_LIVE_SRC, 'js')}
+
+    <div class="prose">
+      <h2 class="section-heading">2.3 Three Subtle Queue Traps Every JS Dev Hits</h2>
+      <ul>
+        <li><strong>Why <code>setTimeout(fn, 0)</code> Takes ~4&nbsp;ms:</strong> Nested timers past depth 5 are clamped by the HTML spec to a minimum of <code>4&nbsp;ms</code> to protect battery life. And timers can <em>never</em> interrupt running synchronous JS.</li>
+        <li><strong>Microtask Starvation:</strong> Writing <code>function loop() { Promise.resolve().then(loop); }</code> locks up the tab permanently—even though it's "async"—because the Event Loop refuses to paint until the Microtask rail is 100% empty!</li>
+        <li><strong>Modern Yielding (<code>scheduler.yield()</code>):</strong> Unlike <code>setTimeout(0)</code> (which drops your continuation at the very back of the Task Queue), Chromium's <code>await scheduler.yield()</code> yields for pending paints and user clicks, then resumes your task near the <em>front</em> of the line.</li>
+      </ul>
     </div>
 
     ${deepDive(
-      'Wait — why shouldn’t I put will-change: transform on every element?',
-      `<p><code>will-change: transform</code> promotes a DOM element into its own GPU compositor texture layer. That avoids re-painting, but every promoted layer consumes real <strong>VRAM</strong>: <code>width × height × 4 bytes × DPR²</code>. Putting it on hundreds of cards silently explodes GPU memory, especially on mobile GPUs—apply it sparingly only to elements actively animating.</p>`
+      'Why does rAF pause automatically in background tabs?',
+      `<p>Because there is no monitor displaying a hidden tab! Browsers throttle or pause <code>requestAnimationFrame()</code> when you switch tabs to save laptop battery and CPU. Always multiply movement by elapsed time (<code>dt = now - lastT</code>) clamped to e.g. <code>0.05s</code>—otherwise when the user returns 5 minutes later, your objects teleport off-screen!</p>`
     )}
-
-    <div class="prose">
-      <h2 class="section-heading">1.3 Concrete Frame Budgets &amp; Fixing Layout Thrashing</h2>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Refresh Rate</th>
-              <th>Total Frame Time</th>
-              <th>Safe JS Budget</th>
-              <th>Browser Overhead (Style/Layout/Paint/GPU)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>60 Hz</strong> (Desktop / Standard)</td>
-              <td><code>16.67 ms</code></td>
-              <td>~<code>10 ms</code></td>
-              <td>~<code>6 ms</code></td>
-            </tr>
-            <tr>
-              <td><strong>120 Hz</strong> (ProMotion / Gaming)</td>
-              <td><code>8.33 ms</code></td>
-              <td>~<code>4–5 ms</code></td>
-              <td>~<code>3–4 ms</code></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        For long non-visual work, break it up with <code>scheduler.yield()</code> (or <code>requestIdleCallback</code>) so clicks never wait behind 200&nbsp;ms scripts. And whenever mutating DOM styles, <strong>batch every read first, then every write</strong>:
-      </p>
-    </div>
-
-    ${codeWell(
-      'Before (100× Forced Reflow) vs. After (1× Layout Pass)',
-      `// ❌ BAD: interleaves write + read -> forces layout flush every iteration!
-for (const el of cards) {
-  el.style.width = el.offsetHeight * 1.5 + 'px';
-}
-
-// ✅ GOOD: phase 1 reads all geometry; phase 2 applies all writes!
-const heights = cards.map((el) => el.offsetHeight);
-cards.forEach((el, i) => {
-  el.style.width = heights[i] * 1.5 + 'px';
-});`,
-      'js'
-    )}
-
-    <div class="prose">
-      <h2 class="section-heading">1.4 Core Web Vitals, Containment &amp; Compositor Layer Traps</h2>
-      <ul>
-        <li><strong>INP (Interaction to Next Paint):</strong> Measures how fast a click or keystroke visibly paints its next frame (good: <strong>&lt; 200&nbsp;ms</strong>). Long synchronous JS tasks (&gt; 50&nbsp;ms) block input handling directly—break them up with <code>scheduler.yield()</code> or move crunching to a Web Worker.</li>
-        <li><strong>CLS (Cumulative Layout Shift):</strong> Happens when images, fonts, or ads load late without reserved <code>aspect-ratio</code> / <code>width</code> + <code>height</code>, triggering surprise Layout passes that shove reading text downward.</li>
-        <li><strong>CSS Containment (<code>content-visibility: auto</code>):</strong> Tells the browser it can <em>completely skip</em> Layout and Paint for offscreen sections until the user scrolls near them—cutting initial render cost on long docs by 5–10×!</li>
-        <li><strong>Implicit Stacking &amp; GPU Layer Promotion:</strong> Properties like <code>opacity &lt; 1</code>, <code>filter: blur()</code>, <code>backdrop-filter</code>, and <code>transform: translate3d()</code> silently create new GPU compositor textures and stacking contexts (which changes how <code>z-index</code> and <code>position: fixed</code> behave!).</li>
-        <li><strong>Microtask Starvation Warning:</strong> Writing <code>function loop() { Promise.resolve().then(loop); }</code> locks up the entire browser tab forever—because the Event Loop refuses to paint or run <code>setTimeout</code> until the microtask queue is <em>empty</em>!</li>
-      </ul>
-    </div>
 
     ${quizHtml(
-      'pipe-q1',
-      'Inside a loop of 100 DOM elements, what happens when you write el.style.width = ... and immediately read el.offsetHeight on the next line?',
+      'ev-q1',
+      'In JavaScript, what does "await somePromise" actually do to the rest of your async function?',
       [
-        'Nothing unusual — the browser caches offsetHeight until the next frame',
-        'Forced synchronous reflow: the browser must recalculate layout 100 times in one frame',
-        'offsetHeight is computed asynchronously on a Web Worker thread',
-        'It automatically promotes every element to its own GPU compositor layer',
+        'Spawns a new OS background thread so the rest of the function runs in parallel',
+        'Pauses the function and schedules the lines after await as a Microtask once the Promise settles',
+        'Freezes the entire browser tab until somePromise resolves',
+        'Sends the remaining code to the Task Queue behind setTimeout(fn, 100)',
       ],
       1,
-      'Interleaving style writes with geometric reads invalidates layout and forces the engine to flush pending layout calculations immediately on every iteration (layout thrashing). Batch all reads first, then all writes.'
-    )}
-
-    <div class="prose">
-      <h2 class="section-heading">1.5 Full Anatomy of a Single Browser Frame (VSync → Scanout)</h2>
-      <p>
-        Earlier we summarized the pixel pipeline as <em>Style → Layout → Paint → Composite</em>. Under the hood inside Chromium/Blink, WebKit, and Gecko, a single frame is actually a choreographed relay race spanning <strong>four separate thread pools and processes</strong>—designed so that even if your JavaScript stalls, scrolling and GPU-composited animations can often stay silky smooth at 60–120&nbsp;Hz.
-      </p>
-    </div>
-
-    <div class="diagram-card">
-      <svg viewBox="0 0 840 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Multi-thread browser frame pipeline diagram">
-        <g font-family="JetBrains Mono, monospace" font-size="10">
-          <!-- Swimlane labels -->
-          <text x="12" y="42" fill="#1b4d6b" font-weight="600">MAIN THREAD</text>
-          <text x="12" y="55" fill="#767066" font-size="8.5">(JS + DOM + Layout)</text>
-          <line x1="12" y1="74" x2="828" y2="74" stroke="#e2ddd2"/>
-
-          <text x="12" y="106" fill="#9a6510" font-weight="600">COMPOSITOR</text>
-          <text x="12" y="119" fill="#767066" font-size="8.5">(Scroll + Layers)</text>
-          <line x1="12" y1="138" x2="828" y2="138" stroke="#e2ddd2"/>
-
-          <text x="12" y="168" fill="#1f6e5c" font-weight="600">RASTER / TILES</text>
-          <text x="12" y="181" fill="#767066" font-size="8.5">(Worker Pool)</text>
-          <line x1="12" y1="198" x2="828" y2="198" stroke="#e2ddd2"/>
-
-          <text x="12" y="224" fill="#b84a27" font-weight="600">GPU PROCESS</text>
-
-          <!-- VSync ticks -->
-          <line x1="150" y1="12" x2="150" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
-          <text x="150" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N (0 ms)</text>
-          <line x1="812" y1="12" x2="812" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
-          <text x="772" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N+1 (8.3 / 16.7 ms)</text>
-
-          <!-- Main Thread Stages -->
-          <rect x="158" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="192" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Input</text>
-          <text x="192" y="54" text-anchor="middle" fill="#4a463f" font-size="8">coalesced</text>
-
-          <rect x="232" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="266" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">rAF</text>
-          <text x="266" y="54" text-anchor="middle" fill="#4a463f" font-size="8">callbacks</text>
-
-          <rect x="306" y="26" width="76" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="344" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Style</text>
-          <text x="344" y="54" text-anchor="middle" fill="#4a463f" font-size="8">CSS match</text>
-
-          <rect x="388" y="26" width="78" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="427" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Layout</text>
-          <text x="427" y="54" text-anchor="middle" fill="#4a463f" font-size="8">box tree</text>
-
-          <rect x="472" y="26" width="90" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="517" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Paint</text>
-          <text x="517" y="54" text-anchor="middle" fill="#4a463f" font-size="8">display list</text>
-
-          <!-- Commit arrow down to Compositor -->
-          <path d="M562 44 H582 V104 H588" fill="none" stroke="#4a463f" stroke-width="1.5"/>
-          <polygon points="586,100 594,104 586,108" fill="#4a463f"/>
-          <text x="576" y="88" text-anchor="middle" fill="#4a463f" font-size="8">Commit</text>
-
-          <!-- Compositor Lane -->
-          <rect x="596" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="642" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Tile &amp; Cull</text>
-          <text x="642" y="116" text-anchor="middle" fill="#4a463f" font-size="8">256×256 tiles</text>
-
-          <rect x="708" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="754" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Draw Quads</text>
-          <text x="754" y="116" text-anchor="middle" fill="#4a463f" font-size="8">active tree</text>
-
-          <!-- Compositor to Raster -->
-          <path d="M642 124 V148" stroke="#1f6e5c" stroke-width="1.5"/>
-          <polygon points="638,146 642,153 646,146" fill="#1f6e5c"/>
-
-          <!-- Raster Lane -->
-          <rect x="578" y="154" width="128" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
-          <text x="642" y="174" text-anchor="middle" fill="#1f6e5c" font-weight="600">Skia → GPU Textures</text>
-
-          <path d="M706 170 H754 V127" fill="none" stroke="#1f6e5c" stroke-width="1.4"/>
-          <polygon points="750,129 754,123 758,129" fill="#1f6e5c"/>
-
-          <!-- Draw Quads to GPU -->
-          <path d="M754 124 V206" stroke="#b84a27" stroke-width="1.5"/>
-          <polygon points="750,204 754,210 758,204" fill="#b84a27"/>
-
-          <!-- GPU Lane -->
-          <rect x="652" y="210" width="152" height="24" rx="4" fill="#f7eae4" stroke="#b84a27"/>
-          <text x="728" y="226" text-anchor="middle" fill="#b84a27" font-weight="600">Composite → Swap Buffer</text>
-        </g>
-      </svg>
-      <div class="diagram-caption">In real browsers, the Compositor and GPU process run pipelined—drawing frame N−1 onto the monitor while the Main Thread builds frame N!</div>
-    </div>
-
-    <div class="prose">
-      <h3 class="sub-heading">Stage-by-Stage Breakdown (All 9 Steps)</h3>
-      <ol>
-        <li>
-          <strong>VSync Hardware Interrupt &amp; <code>BeginMainFrame</code>:</strong> Your monitor emits a periodic heartbeat (<strong>VSync</strong>)—every <code>16.67&nbsp;ms</code> on 60&nbsp;Hz panels, or every <strong><code>8.33&nbsp;ms</code> on 120&nbsp;Hz ProMotion/gaming panels</strong>. The browser's frame scheduler sends a <code>BeginMainFrame</code> signal at the start of the interval. If the frame misses the deadline, the monitor simply re-displays the previous buffer—what your eyes perceive as stutter or <em>jank</em>. (This handbook automatically detects 120&nbsp;Hz displays and falls back to 60&nbsp;Hz on standard monitors!)
-        </li>
-        <li>
-          <strong>Input Event Coalescing:</strong> Gaming mice and Apple Pencils report positions at 240–1000&nbsp;Hz. Rather than firing <code>pointermove</code> 8 times inside one frame and wasting layout work, the browser <em>coalesces</em> continuous events into a single frame-aligned callback just before <code>rAF</code>. Drawing apps that need every raw sample can still call <code>event.getCoalescedEvents()</code>.
-        </li>
-        <li>
-          <strong>The Spec's "Update the Rendering" Order:</strong> Inside the frame step, the browser executes callbacks in a strict order:
-          <em>input events → <code>requestAnimationFrame</code> callbacks → Style &amp; Layout → <code>ResizeObserver</code> notifications (re-runs Layout if an observer changes sizes!) → <code>IntersectionObserver</code> callbacks → Paint</em>.
-        </li>
-        <li>
-          <strong>Style Recalculation (Selector Matching):</strong> The engine walks dirty DOM subtrees and evaluates CSS selectors <strong>from right to left</strong>! A selector like <code>.nav .card ul li a</code> first grabs <em>every</em> <code>&lt;a&gt;</code> element, then walks up its ancestors to verify the chain. Engines bucket rules by rightmost tag/class/ID into a fast hash table (<code>RuleSet</code>), and compute final resolved values (converting <code>em</code>, <code>rem</code>, <code>%</code>, and CSS variables) into a <code>ComputedStyle</code> tree.
-        </li>
-        <li>
-          <strong>Layout / Reflow (Geometry &amp; Constraint Solving):</strong> Walks the Layout Tree (excluding <code>display: none</code>, including <code>::before</code>/<code>::after</code>!) and runs formatting contexts—Block (BFC), Inline (IFC), Flex, Grid, and Table—to compute exact <code>x, y, width, height</code> boxes and line-wrapped text runs. Modern engines like Chromium's <strong>LayoutNG</strong> build <em>immutable fragment trees</em> so unchanged subtrees can be cached and reused across frames. Notice: changing <code>width</code> of one parent box propagates dirty bits down to children and sometimes up to siblings!
-        </li>
-        <li>
-          <strong>Pre-Paint &amp; Paint (Display Lists, <em>Not</em> Pixels!):</strong> Here is the biggest misconception in web engineering: <strong>Paint does NOT draw pixels!</strong> Instead, Paint builds four tiny <strong>Property Trees</strong> (<em>Transform, Clip, Effect, Scroll</em>) and records a lightweight vector command log (called a <em>Display List</em> / <code>SkPicture</code>)—essentially instructions like <code>drawRect(10, 20, 100, 40, #1b4d6b)</code> and <code>drawTextRun("Hello", font)</code>. Recording vector commands is orders of magnitude faster than shading millions of pixels on the CPU.
-        </li>
-        <li>
-          <strong>Commit (Main Thread → Compositor Thread):</strong> The Main Thread freezes a copy of the Display Lists, Layer List, and Property Trees and hands them atomically to the <strong>Compositor Thread</strong> (a <em>Commit</em>). Once committed, the Main Thread is immediately free to start executing JavaScript for the <em>next</em> frame!
-        </li>
-        <li>
-          <strong>Tiling &amp; Rasterization (Thread Pool):</strong> A web page can be 20,000 pixels tall—far too big to rasterize into one VRAM texture. The Compositor splits each layer into fixed squares (typically <strong><code>256×256</code> or <code>512×512</code> tiles</strong>), sorts them by distance from the visible viewport, and sends their Display List slices to raster worker threads. Using Skia (on CPU or GPU via Ganesh/Graphite), those threads turn vector draw commands into actual RGBA bitmap textures. Scroll faster than raster threads can keep up and you briefly see white/blank rectangles—known as <em>checkerboarding</em>!
-        </li>
-        <li>
-          <strong>Draw Quads, GPU Composite &amp; Double/Triple Buffering:</strong> The Compositor emits a flat list of <code>DrawQuad</code> structs referencing finished tile textures, plus each layer's current transform matrix and opacity. The <strong>GPU Process</strong> replays those quads via Metal / Vulkan / Direct3D&nbsp;12 into a hidden <strong>Back Buffer</strong>. At the exact VSync instant, the display swaps the Back Buffer and Front Buffer atomically so the user never sees a half-drawn screen (<em>screen tearing</em>). Many browsers use <strong>triple buffering</strong> (1 front + 2 back buffers) so the GPU stays busy without waiting idle for scanout.
-        </li>
-      </ol>
-
-      <h3 class="sub-heading">Why Scrolling &amp; <code>transform</code> Stay 120&nbsp;fps When JS Freezes</h3>
-      <p>
-        Because the Compositor Thread owns its own copy of the <strong>Transform</strong>, <strong>Scroll</strong>, and <strong>Effect</strong> property trees plus already-rasterized GPU tiles, scrolling a page or running a CSS <code>transform</code> / <code>opacity</code> animation <strong>never waits for the Main Thread!</strong> The Compositor simply updates one matrix number on its own thread and tells the GPU process to re-composite existing textures—zero Style, zero Layout, zero Paint, zero Raster!
-      </p>
-
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Change Made in CSS/JS</th>
-              <th>Stages Triggered</th>
-              <th>Why</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong><code>transform</code>, <code>opacity</code>, <code>clip-path</code> (composited)</strong></td>
-              <td>Commit → Composite only</td>
-              <td>Just mutates a Property Tree node on the Compositor—reuses existing rasterized tiles!</td>
-            </tr>
-            <tr>
-              <td><strong><code>color</code>, <code>background</code>, <code>box-shadow</code></strong></td>
-              <td>Style → Paint → Raster → Composite</td>
-              <td>Box size didn't change, so Layout is skipped; only Display List &amp; affected tiles re-raster.</td>
-            </tr>
-            <tr>
-              <td><strong><code>width</code>, <code>height</code>, <code>top</code>, <code>left</code>, <code>font-size</code></strong></td>
-              <td>Style → <strong>Layout</strong> → Paint → Raster → Composite</td>
-              <td>Changes box geometry, forcing recalculation of neighboring elements and text wraps.</td>
-            </tr>
-            <tr>
-              <td><strong>Read <code>offsetHeight</code> right after write</strong></td>
-              <td><strong>Immediate Synchronous Layout</strong></td>
-              <td>Flushes Style + Layout inline right inside your JS function instead of batching at frame end.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    ${quizHtml(
-      'pipe-q2',
-      'What does the browser’s Paint stage actually produce on the Main Thread?',
-      [
-        'Final RGBA bitmap pixels copied straight onto the physical monitor',
-        'A vector Display List of drawing commands (plus Property Trees) that Raster threads later turn into tile textures',
-        'Compiled GLSL vertex and fragment shader source code',
-        'A fresh clone of the entire HTML DOM tree',
-      ],
-      1,
-      'Paint records lightweight vector instructions (like drawRect and drawTextRun) into a Display List. Separate Raster threads turn visible 256×256/512×512 tile slices into actual GPU bitmap textures later.'
-    )}
-
-    <div class="prose">
-      <h2 class="section-heading">1.6 Frame Pacing, GC Pauses, Web Animations &amp; Real-User Profiling</h2>
-      <p>
-        Even if every single frame finishes in <code>7&nbsp;ms</code>, modern displays still care about <strong>latency and variance</strong>:
-      </p>
-      <ul>
-        <li><strong>Input-to-Photon Latency &amp; Triple Buffering:</strong> Pipelining lets the Main Thread prepare Frame <em>N</em> while the Compositor draws Frame <em>N−1</em>—boosting throughput, but adding 1–2 frames of visual lag (<code>16–33&nbsp;ms</code> at 60&nbsp;Hz, vs. only <code>8–16&nbsp;ms</code> at 120&nbsp;Hz!). That's why low-latency drawing apps use <code>desynchronized: true</code> on Canvas contexts (front-buffer rendering on supported OSes) to bypass the compositor queue.</li>
-        <li><strong>Garbage Collection (GC) Inside 120&nbsp;Hz Loops:</strong> Allocating fresh objects/arrays every <code>rAF</code> (e.g. <code>const pos = { x, y }</code> × 1,000 particles) fills V8's Young Generation (Nursery). Minor GC (<em>Scavenge</em>) costs ~0.5–2&nbsp;ms—fine at 60&nbsp;Hz, devastating at <strong>120&nbsp;Hz (8.33&nbsp;ms total!)</strong>. Pre-allocate typed arrays (<code>Float32Array</code>) outside the loop so frame allocations drop to <strong>zero bytes</strong>.</li>
-        <li><strong>CSS &amp; Web Animations API vs. <code>rAF</code>:</strong> A JavaScript <code>rAF</code> loop stops the moment the main thread runs a heavy task. Calling <code>el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(200px)' }], { duration: 400 })</code> delegates interpolation directly to the <strong>Compositor Thread</strong>—staying 120&nbsp;fps even while JS is blocked!</li>
-      </ul>
-    </div>
-
-    ${codeWell(
-      'Detecting real-user frame jank in production with Long Animation Frames (LoAF)',
-      `// Supported in Chromium — tells you WHICH exact script/function missed a frame!
-const observer = new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    console.warn(\`Slow frame: \${entry.duration.toFixed(1)} ms (blocking: \${entry.blockingDuration.toFixed(1)} ms)\`);
-    for (const script of entry.scripts) {
-      console.log('  culprit:', script.sourceURL, script.sourceFunctionName, script.duration.toFixed(1) + 'ms');
-    }
-  }
-});
-observer.observe({ type: 'long-animation-frame', buffered: true });`,
-      'js'
+      'async/await is pure syntax over Promises. Code before the first await runs synchronously; code after await resumes on the high-priority Microtask queue.'
     )}
   `;
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 1A: Event Loop Stepper ---
+  // --- Lab 2A: 2-Puzzle Event Loop Stepper ---
+  let pzKey = 'basic';
   let stepIdx = 0;
+
   function renderEv() {
-    const s = EV_STEPS[stepIdx];
+    const pz = PUZZLES[pzKey];
+    const s = pz.steps[stepIdx];
+    container.querySelector('#ev-code-title').textContent = pz.title;
+    container.querySelector('#ev-code-src').textContent = pz.code;
     container.querySelector('#ev-desc').innerHTML = `<strong>Step ${stepIdx + 1}:</strong> ${s.desc}`;
-    container.querySelector('#ev-step-lbl').textContent = `Step ${stepIdx + 1} / ${EV_STEPS.length}`;
+    container.querySelector('#ev-step-lbl').textContent = `Step ${stepIdx + 1} / ${pz.steps.length}`;
     container.querySelector('#ev-stack').innerHTML = s.stack.map((x) => `<div class="ev-chip stack">${x}</div>`).join('');
     container.querySelector('#ev-micro').innerHTML = s.micro.map((x) => `<div class="ev-chip micro">${x}</div>`).join('');
     container.querySelector('#ev-raf').innerHTML = s.raf.map((x) => `<div class="ev-chip raf">${x}</div>`).join('');
     container.querySelector('#ev-macro').innerHTML = s.macro.map((x) => `<div class="ev-chip macro">${x}</div>`).join('');
     container.querySelector('#ev-log').textContent = s.log.length ? s.log.join('\n') : '// waiting...';
     container.querySelector('#ev-prev-btn').disabled = stepIdx === 0;
-    container.querySelector('#ev-next-btn').disabled = stepIdx === EV_STEPS.length - 1;
+    container.querySelector('#ev-next-btn').disabled = stepIdx === pz.steps.length - 1;
   }
+
+  container.querySelectorAll('#ev-puzzle-pick .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('#ev-puzzle-pick .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      pzKey = btn.dataset.pz;
+      stepIdx = 0;
+      renderEv();
+    });
+  });
   container.querySelector('#ev-prev-btn').addEventListener('click', () => { if (stepIdx > 0) { stepIdx--; renderEv(); } });
-  container.querySelector('#ev-next-btn').addEventListener('click', () => { if (stepIdx < EV_STEPS.length - 1) { stepIdx++; renderEv(); } });
+  container.querySelector('#ev-next-btn').addEventListener('click', () => {
+    if (stepIdx < PUZZLES[pzKey].steps.length - 1) { stepIdx++; renderEv(); }
+  });
   container.querySelector('#ev-reset-btn').addEventListener('click', () => { stepIdx = 0; renderEv(); });
   renderEv();
 
-  // --- Lab 1B: DOM Thrash Arena ---
-  const arena = container.querySelector('#thrash-arena');
-  const graph = container.querySelector('#thrash-graph');
-  const BOXES = 120;
-  const boxes = [];
-  for (let i = 0; i < BOXES; i++) {
-    const el = document.createElement('div');
-    el.className = 'thrash-box';
-    el.style.left = '0px';
-    el.style.top = '0px';
-    el.style.background = i % 3 === 0 ? '#d4623d' : i % 3 === 1 ? '#4fb096' : '#6da8c9';
-    arena.appendChild(el);
-    boxes.push({ el, phase: i * 0.21, row: i % 8 });
-  }
-
-  let mode = 'transform';
+  // --- Lab 2B: Blocking vs Yielded Frame-Time Canvas ---
+  const canvas = container.querySelector('#ev-yield-canvas');
+  const hist = new Array(90).fill(getFrameBudgetMs());
+  let angle = 0;
+  let lastT = performance.now();
   let alive = true;
   let rafId = 0;
-  let hist = new Array(100).fill(1);
-  let lastT = performance.now();
 
-  const stagesEl = container.querySelector('#thrash-stages-val');
-  const workEl = container.querySelector('#thrash-work-val');
-  const fpsEl = container.querySelector('#thrash-fps-val');
+  container.querySelector('#ev-budget-val').textContent = `${getFrameBudgetMs().toFixed(2)} ms (${getTargetHz()} Hz)`;
 
-  container.querySelectorAll('#thrash-mode-group .seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('#thrash-mode-group .seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      mode = btn.dataset.mode;
-      boxes.forEach((b) => {
-        b.el.style.transform = '';
-        b.el.style.left = '0px';
-        b.el.style.top = '0px';
-      });
-      if (mode === 'transform') {
-        stagesEl.textContent = 'Composite only';
-        stagesEl.className = 'metric-value teal';
-      } else if (mode === 'topleft') {
-        stagesEl.textContent = 'Layout → Paint → Composite';
-        stagesEl.className = 'metric-value ochre';
-      } else {
-        stagesEl.textContent = '120× Forced Sync Reflow!';
-        stagesEl.className = 'metric-value warn';
-      }
-    });
+  container.querySelector('#ev-block-btn').addEventListener('click', () => {
+    const end = performance.now() + 110;
+    while (performance.now() < end) {}
   });
 
-  let smoothDt = getFrameBudgetMs();
+  const yieldBtn = container.querySelector('#ev-yield-btn');
+  yieldBtn.addEventListener('click', async () => {
+    yieldBtn.disabled = true;
+    for (let chunk = 0; chunk < 28; chunk++) {
+      if (!alive) break;
+      const end = performance.now() + 3.8;
+      while (performance.now() < end) {}
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    yieldBtn.disabled = false;
+  });
+
   function tick(now) {
     if (!alive) return;
-    const arenaW = Math.max(200, arena.clientWidth - 20);
-    const t = now * 0.0022;
-    const w0 = performance.now();
-
-    let dummy = 0;
-    for (let i = 0; i < BOXES; i++) {
-      const b = boxes[i];
-      const x = (0.5 + 0.46 * Math.sin(t + b.phase)) * arenaW;
-      const y = 12 + b.row * 17 + Math.cos(t * 1.6 + b.phase) * 5;
-      if (mode === 'transform') {
-        b.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      } else if (mode === 'topleft') {
-        b.el.style.left = `${x.toFixed(1)}px`;
-        b.el.style.top = `${y.toFixed(1)}px`;
-      } else {
-        b.el.style.left = `${x.toFixed(1)}px`;
-        b.el.style.top = `${y.toFixed(1)}px`;
-        b.el.style.width = `${10 + (dummy % 3)}px`;
-        dummy += b.el.offsetHeight; // forces immediate synchronous layout flush!
-      }
-    }
-    const workMs = performance.now() - w0;
     const dt = Math.max(1, now - lastT);
     lastT = now;
-    smoothDt = smoothDt * 0.88 + Math.min(dt, 60) * 0.12;
-    const targetHz = getTargetHz();
-    const budgetMs = getFrameBudgetMs();
+    angle += dt * 0.004;
 
-    hist.push(Math.min(workMs, 40));
-    if (hist.length > 100) hist.shift();
+    hist.push(Math.min(dt, 140));
+    if (hist.length > 90) hist.shift();
 
-    const { ctx, w, h } = fitCanvas(graph, 680, 84);
+    const { ctx, w, h } = fitCanvas(canvas, 760, 120);
     ctx.fillStyle = '#111316';
     ctx.fillRect(0, 0, w, h);
-    const bw = w / hist.length;
-    const lineY = h - (budgetMs / 40) * (h - 12);
-    ctx.strokeStyle = 'rgba(79,176,150,0.45)';
+
+    // Spinner on left side (freezes visibly during blocking JS!)
+    const cx = 56, cy = h / 2, r = 30;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#6eafd2';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, angle, angle + 1.9); ctx.stroke();
+    ctx.fillStyle = '#9b9589';
+    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('LIVE rAF', cx, cy + 4);
+    ctx.textAlign = 'left';
+
+    // Rolling bar graph on right
+    const gx = 114, gw = w - gx - 12;
+    const bw = gw / hist.length;
+    const budgetMs = getFrameBudgetMs();
+    const maxScale = 140;
+
+    const lineY = h - (budgetMs / maxScale) * (h - 18) - 6;
+    ctx.strokeStyle = 'rgba(82,186,159,0.5)';
     ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(w, lineY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, lineY); ctx.lineTo(w - 10, lineY); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#6db8a3';
+    ctx.fillStyle = '#52ba9f';
     ctx.font = '9.5px "JetBrains Mono", monospace';
-    ctx.fillText(`${budgetMs.toFixed(2)}ms (${targetHz}Hz)`, 6, Math.max(11, lineY - 4));
-    hist.forEach((v, idx) => {
-      const bh = Math.max(2, (v / 40) * (h - 12));
-      ctx.fillStyle = v < budgetMs * 0.45 ? '#4fb096' : v < budgetMs ? '#d9a441' : '#d45a35';
-      ctx.fillRect(idx * bw, h - bh, Math.max(1.5, bw - 1), bh);
+    ctx.fillText(`${budgetMs.toFixed(1)} ms budget`, gx + 4, lineY - 5);
+
+    hist.forEach((frameMs, i) => {
+      const bh = Math.max(2, (frameMs / maxScale) * (h - 18));
+      ctx.fillStyle = frameMs <= budgetMs * 1.35 ? '#52ba9f' : frameMs <= 42 ? '#e0b45c' : '#e0724c';
+      ctx.fillRect(gx + i * bw, h - bh - 6, Math.max(1.5, bw - 1), bh);
     });
 
-    if (Math.floor(now / 180) !== Math.floor((now - dt) / 180)) {
-      workEl.textContent = `${workMs.toFixed(2)} ms`;
-      workEl.className = 'metric-value ' + (workMs < budgetMs * 0.45 ? 'teal' : workMs < budgetMs ? 'ochre' : 'warn');
-      fpsEl.textContent = `${Math.round(1000 / Math.max(smoothDt, 1))} fps (${targetHz}Hz)`;
+    if (Math.floor(now / 150) !== Math.floor((now - dt) / 150)) {
+      const spike = Math.max(...hist);
+      const dtEl = container.querySelector('#ev-dt-val');
+      dtEl.textContent = `${dt.toFixed(1)} ms`;
+      dtEl.className = 'metric-value ' + (dt <= budgetMs * 1.35 ? 'teal' : dt <= 42 ? 'ochre' : 'warn');
+      const spEl = container.querySelector('#ev-spike-val');
+      spEl.textContent = `${spike.toFixed(0)} ms`;
+      spEl.className = 'metric-value ' + (spike <= budgetMs * 1.6 ? 'teal' : spike <= 45 ? 'ochre' : 'warn');
     }
 
     rafId = requestAnimationFrame(tick);

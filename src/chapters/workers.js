@@ -3,7 +3,7 @@ import { getFrameBudgetMs, getTargetHz } from '../components/refreshRate.js';
 
 export const meta = {
   id: 'workers',
-  num: '04',
+  num: '06',
   title: 'Web Workers & Concurrency',
   subtitle: 'Threads, Transferables, SharedArrayBuffer & Atomics',
   cardDesc: 'Freeze the main thread vs. spawning a real multi-worker pool, benchmark Clone vs. Transferable latency, and watch race conditions happen live.',
@@ -51,7 +51,7 @@ function createInlineWorker() {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 04</span>
+      <span>Chapter 06</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">14 min read</span>
     </div>
@@ -71,7 +71,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">4.0 Starting from Basics: Threads, Cores &amp; Why Tabs Freeze</h2>
+      <h2 class="section-heading first">6.0 Starting from Basics: Threads, Cores &amp; Why Tabs Freeze</h2>
       <p>
         Your laptop or phone doesn't have just one brain—it typically has <strong>4 to 16 CPU cores</strong>, each capable of running an independent stream of instructions called a <strong>thread</strong>. Yet by default, everything in your web page—running JavaScript, handling clicks, calculating CSS layout, and painting frames—shares <strong>one single main thread</strong>.
       </p>
@@ -82,7 +82,7 @@ export function render() {
         <strong>Web Workers</strong> let you hire extra cooks in the back kitchen. Each worker gets its own OS thread, its own memory heap, and its own JavaScript engine—so heavy crunching runs in parallel on idle CPU cores while the main thread stays completely free to animate at 60&nbsp;fps. (The trade-off: workers cannot touch <code>document</code> or the DOM directly, which avoids chaotic simultaneous edits to the same UI tree.)
       </p>
 
-      <h2 class="section-heading">4.1 Main-Thread Jank vs. Real Web Worker Pool</h2>
+      <h2 class="section-heading">6.1 Main-Thread Jank vs. Real Web Worker Pool</h2>
       <p>
         The pendulum and frame-time oscilloscope below run on the main thread every frame via <code>requestAnimationFrame</code>. First press <strong>Block Main Thread</strong> to count primes up to 1,400,000 synchronously: watch the pendulum literally freeze and red frame spikes shoot across the graph. Then run the <strong>exact same workload</strong> across a real multi-core <strong>Web Worker Pool</strong> (spawning live background OS threads from a Blob URL)!
       </p>
@@ -91,7 +91,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 4A · Real OS Threads</div>
+          <div class="lab-kicker">Lab 6A · Real OS Threads</div>
           <div class="lab-title">Main Thread Freeze vs. Parallel Web Worker Pool</div>
         </div>
         <div class="seg-group" id="wk-count-group">
@@ -134,7 +134,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">4.2 Moving Data: Clone vs. Transfer vs. SharedArrayBuffer</h2>
+      <h2 class="section-heading">6.2 Moving Data: Clone vs. Transfer vs. SharedArrayBuffer</h2>
       <p>
         Workers cannot read main-thread variables or touch the DOM. You communicate through message passing—and <em>how</em> you pass a 16&nbsp;MB buffer changes latency by orders of magnitude:
       </p>
@@ -175,7 +175,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 4B · Live Micro-Benchmark</div>
+          <div class="lab-kicker">Lab 6B · Live Micro-Benchmark</div>
           <div class="lab-title">Structured Clone vs. Transferable Ownership</div>
         </div>
         <select class="lab-select" id="wk-buf-size">
@@ -210,7 +210,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">4.3 Race Conditions &amp; Atomic Synchronization</h2>
+      <h2 class="section-heading">6.3 Race Conditions &amp; Atomic Synchronization</h2>
       <p>
         When two threads share memory via <code>SharedArrayBuffer</code>, even an innocent line like <code>counter[0] = counter[0] + 1</code> breaks! It actually executes as three separate hardware steps: <strong>LOAD → ADD → STORE</strong>. Imagine <code>counter[0]</code> starts at <code>10</code>:
       </p>
@@ -228,7 +228,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 4C · Shared Memory Interleaving</div>
+          <div class="lab-kicker">Lab 6C · Shared Memory Interleaving</div>
           <div class="lab-title">Unsafe Increment vs. Atomics.add() Simulator</div>
         </div>
         <div class="seg-group" id="atom-mode-group">
@@ -281,7 +281,7 @@ console.log(buffer.byteLength); // 0 — buffer is now neutered on main thread!`
     )}
 
     <div class="prose">
-      <h2 class="section-heading">4.4 The Four Kinds of Browser Workers &amp; Real Patterns</h2>
+      <h2 class="section-heading">6.4 The Four Kinds of Browser Workers &amp; Real Patterns</h2>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -321,7 +321,7 @@ console.log(buffer.byteLength); // 0 — buffer is now neutered on main thread!`
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">4.5 Lock-Free Ring Buffers, Atomics.wait() &amp; Worker Pool Design</h2>
+      <h2 class="section-heading">6.5 Lock-Free Ring Buffers, Atomics.wait() &amp; Worker Pool Design</h2>
       <p>
         For ultra-low-latency streaming (like feeding synthesized samples to an <code>AudioWorklet</code> or telemetry from a game loop), even <code>postMessage()</code> allocates message wrappers and triggers event-loop dispatch. High-performance apps instead build a <strong>Single-Producer Single-Consumer (SPSC) Ring Buffer</strong> directly inside a <code>SharedArrayBuffer</code>:
       </p>
@@ -403,14 +403,14 @@ function tryPop() {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">4.6 Hardware Reality: Cache Lines, False Sharing &amp; Work Stealing</h2>
+      <h2 class="section-heading">6.6 Hardware Reality: Cache Lines, False Sharing &amp; Work Stealing</h2>
       <p>
         Spawning 4 workers across 4 CPU cores does <em>not</em> guarantee a 4× speedup—three hardware details explain why:
       </p>
       <ul>
         <li><strong>64-Byte Cache Lines &amp; False Sharing:</strong> CPUs never fetch a single 4-byte integer from RAM; they load an entire <strong>64-byte cache line</strong> (16 consecutive <code>Int32</code> values) into L1 cache. If Worker A loops on <code>Atomics.add(arr, 0, 1)</code> and Worker B loops on <code>Atomics.add(arr, 1, 1)</code>, both cores fight for exclusive ownership of the <em>exact same cache line</em> under the MESI coherence protocol—ping-ponging it across cores and running <strong>5–20× slower than a single thread!</strong> Fix: pad each worker's hot counter to its own 64-byte slot (indices <code>0, 16, 32, 48</code>).</li>
         <li><strong>Sequential Consistency in JS <code>Atomics</code>:</strong> Unlike C++/Rust (which expose <code>Relaxed</code>, <code>Acquire</code>, and <code>Release</code> orderings), JavaScript's <code>Atomics</code> operations are all <strong>sequentially consistent (<code>SeqCst</code>)</strong>—easier to reason about because no CPU/compiler reordering can cross an atomic op, at a small fence cost on ARM64.</li>
-        <li><strong>Static Partitioning vs. Dynamic Work Queues:</strong> Notice in Lab 4A that dividing <code>2..1,400,000</code> into 4 equal numeric ranges isn't actually equal work—testing primality for numbers near <code>1,400,000</code> takes √1,400,000 ≈ 1,183 iterations, while numbers near <code>10,000</code> take only 100! Real thread pools hand out small <strong>chunks (work queue / work stealing)</strong> so fast cores grab more work instead of sitting idle waiting for the slowest worker.</li>
+        <li><strong>Static Partitioning vs. Dynamic Work Queues:</strong> Notice in Lab 6A that dividing <code>2..1,400,000</code> into 4 equal numeric ranges isn't actually equal work—testing primality for numbers near <code>1,400,000</code> takes √1,400,000 ≈ 1,183 iterations, while numbers near <code>10,000</code> take only 100! Real thread pools hand out small <strong>chunks (work queue / work stealing)</strong> so fast cores grab more work instead of sitting idle waiting for the slowest worker.</li>
       </ul>
       <div class="data-table-wrap">
         <table class="data-table">
@@ -462,7 +462,7 @@ export function mount(container, cleanup) {
   container.querySelector('#atom-coi').textContent = self.crossOriginIsolated ? 'Yes (SAB Ready)' : 'No (Standard)';
   container.querySelector('#atom-coi').className = 'metric-value ' + (self.crossOriginIsolated ? 'teal' : 'ochre');
 
-  // --- Lab 4A: Pendulum & Frame-Time Oscilloscope ---
+  // --- Lab 6A: Pendulum & Frame-Time Oscilloscope ---
   const jCanvas = container.querySelector('#wk-jank-canvas');
   const frameDeltas = new Array(110).fill(16.6);
   let lastT = performance.now();
@@ -620,7 +620,7 @@ export function mount(container, cleanup) {
     }
   });
 
-  // --- Lab 4B: Clone vs Transfer Benchmark ---
+  // --- Lab 6B: Clone vs Transfer Benchmark ---
   const pingWorker = createInlineWorker();
   function runTransferBench(transfer) {
     const mb = Number(container.querySelector('#wk-buf-size').value);
@@ -646,7 +646,7 @@ export function mount(container, cleanup) {
   container.querySelector('#wk-clone-btn').addEventListener('click', () => runTransferBench(false));
   container.querySelector('#wk-xfer-btn').addEventListener('click', () => runTransferBench(true));
 
-  // --- Lab 4C: Race Condition vs Atomics Simulator ---
+  // --- Lab 6C: Race Condition vs Atomics Simulator ---
   const aCanvas = container.querySelector('#atom-canvas');
   let atomMode = 'unsafe';
   let atomHistory = [];

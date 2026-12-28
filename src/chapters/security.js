@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'security',
-  num: '15',
+  num: '17',
   title: 'Security, Isolation & COOP/COEP',
   subtitle: 'Same-Origin Policy, Site Isolation, CORS, CSP & Spectre',
   readTime: '17 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 15</span>
+      <span>Chapter 17</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">17 min read</span>
       <span class="meta-sep">·</span>
@@ -36,7 +36,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">15.0 First Principles: What Is an "Origin" vs. a "Site"?</h2>
+      <h2 class="section-heading first">17.0 First Principles: What Is an "Origin" vs. a "Site"?</h2>
       <p>
         Two terms get mixed up constantly—getting them wrong causes broken cookies, blocked workers, and CORS headaches:
       </p>
@@ -45,7 +45,7 @@ export function render() {
         <li><strong>Site</strong> = <code>(scheme, eTLD+1)</code>. Both <code>app.example.com</code> and <code>api.example.com</code> share the <strong>same site</strong> (<code>https://example.com</code>). Cookies (<code>SameSite</code>) and Chromium's <strong>Site Isolation</strong> process boundaries are keyed by <em>site</em> (thanks to the Public Suffix List so <code>a.github.io</code> and <code>b.github.io</code> stay isolated!).</li>
       </ul>
 
-      <h2 class="section-heading">15.1 Spectre, Site Isolation &amp; Why SharedArrayBuffer Needs Headers</h2>
+      <h2 class="section-heading">17.1 Spectre, Site Isolation &amp; Why SharedArrayBuffer Needs Headers</h2>
       <p>
         In 2018, the <strong>Spectre</strong> vulnerability proved that even sandboxed JavaScript could read secrets from <em>other</em> data sitting in the same OS process via speculative execution and CPU cache timing. Browsers responded on two fronts:
       </p>
@@ -58,7 +58,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 15A · Interactive Header Matrix</span>
+          <span class="lab-kicker">Lab 17A · Interactive Header Matrix</span>
           <span class="lab-title">COOP / COEP / CORP Cross-Origin Isolation Simulator</span>
         </div>
         <div class="seg-group" id="sec-preset">
@@ -108,7 +108,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 15B · CORS Preflight Inspector</span>
+          <span class="lab-kicker">Lab 17B · CORS Preflight Inspector</span>
           <span class="lab-title">Simple Request vs. OPTIONS Preflight</span>
         </div>
         <div class="seg-group" id="sec-cors-mode">
@@ -124,7 +124,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">15.2 Defense in Depth: CSP, XSS, CSRF &amp; Modern Defenses</h2>
+      <h2 class="section-heading">17.2 Defense in Depth: CSP, XSS, CSRF &amp; Modern Defenses</h2>
       <ul>
         <li><strong>Content Security Policy (CSP):</strong> Use strict nonce-based policies (<code>script-src 'nonce-xyz' 'strict-dynamic'</code>) instead of brittle domain allowlists—blocks injected inline <code>&lt;script&gt;</code> even if an XSS bug slips through!</li>
         <li><strong>DOM XSS &amp; Trusted Types:</strong> Assigning untrusted text to <code>el.innerHTML</code> executes HTML/JS. Prefer <code>el.textContent</code> (or enforce <strong>Trusted Types</strong> so raw strings throw on dangerous sinks).</li>

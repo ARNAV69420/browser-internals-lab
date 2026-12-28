@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'canvas',
-  num: '06',
+  num: '08',
   title: 'Canvas 2D & Pixel Pipelines',
   subtitle: 'Affine matrices, winding rules & convolution kernels',
   cardDesc: 'Explore 2D homogeneous transformation order, Porter-Duff blending, DPR-crisp rasterization, and real-time ImageData convolution filters.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 06</span>
+      <span>Chapter 08</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">13 min read</span>
     </div>
@@ -33,7 +33,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">6.0 Starting from Basics: Pixels, Paint &amp; Immediate Mode</h2>
+      <h2 class="section-heading first">8.0 Starting from Basics: Pixels, Paint &amp; Immediate Mode</h2>
       <p>
         At the hardware level, your monitor is just a giant rectangular grid of tiny colored dots (<strong>pixels</strong>). Every pixel holds four numbers between <code>0</code> and <code>255</code>: Red, Green, Blue, and Alpha (transparency). So a modest <code>500 × 300</code> canvas is really a flat grid of <code>150,000</code> dots—taking <code>600,000</code> bytes of RAM.
       </p>
@@ -49,7 +49,7 @@ export function render() {
         Even though Canvas forgets shapes, it <em>does</em> remember your current brush settings: fill color, stroke width, blend mode, clip mask, and coordinate transform. Calling <code>ctx.save()</code> pushes a snapshot of those settings onto a stack; <code>ctx.restore()</code> pops it right back—just like putting down a stencil when you finish drawing a wheel.
       </p>
 
-      <h2 class="section-heading">6.1 Affine Transformation Matrices</h2>
+      <h2 class="section-heading">8.1 Affine Transformation Matrices</h2>
       <p>
         Normally, the origin <code>(0, 0)</code> is the top-left corner of the canvas, with <code>+x</code> pointing right and <code>+y</code> pointing <strong>down</strong>. Instead of manually adding offsets and calling <code>Math.sin/cos</code> on every corner of a rotated car, Canvas lets you <em>move the entire piece of graph paper</em> underneath your pen!
       </p>
@@ -71,7 +71,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 6A · Coordinate Space Studio</div>
+          <div class="lab-kicker">Lab 8A · Coordinate Space Studio</div>
           <div class="lab-title">2D Affine Matrix &amp; Multiplication Order</div>
         </div>
         <div class="seg-group" id="c2d-order-group">
@@ -137,7 +137,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">6.2 Winding Rules &amp; Porter-Duff Compositing</h2>
+      <h2 class="section-heading">8.2 Winding Rules &amp; Porter-Duff Compositing</h2>
       <p>
         When a vector path crosses over itself—like a five-pointed star or a donut ring—the rasterizer casts a conceptual ray from each pixel to infinity and asks whether the pixel is "inside":
       </p>
@@ -153,7 +153,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 6B · Rasterizer Rules</div>
+          <div class="lab-kicker">Lab 8B · Rasterizer Rules</div>
           <div class="lab-title">Winding Fill Rules &amp; Porter-Duff Blend Modes</div>
         </div>
       </div>
@@ -199,7 +199,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">6.3 ImageData Convolution Kernels &amp; DPR Scaling</h2>
+      <h2 class="section-heading">8.3 ImageData Convolution Kernels &amp; DPR Scaling</h2>
       <p>
         With <code>ctx.getImageData()</code>, Canvas hands you a flat array of RGBA pixels you can transform directly on the CPU—including <strong>3×3 spatial convolution kernels</strong> used in Photoshop filters, Instagram blurs, sharpening, and computer-vision edge detection.
       </p>
@@ -219,7 +219,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 6C · Direct Pixel Manipulation</div>
+          <div class="lab-kicker">Lab 8C · Direct Pixel Manipulation</div>
           <div class="lab-title">Real-Time 3×3 ImageData Convolution Studio</div>
         </div>
         <select class="lab-select" id="c2d-kernel-select">
@@ -276,7 +276,7 @@ export function render() {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">6.4 Worked Example &amp; Canvas 2D Performance Playbook</h2>
+      <h2 class="section-heading">8.4 Worked Example &amp; Canvas 2D Performance Playbook</h2>
       <p>
         Suppose you want to place a point <code>P = (10, 0)</code> on a shape that is rotated <strong>90°</strong> and translated by <strong><code>(100, 50)</code></strong>:
       </p>
@@ -320,7 +320,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">6.5 Path2D, Color Gamuts, Alpha Traps &amp; OffscreenCanvas</h2>
+      <h2 class="section-heading">8.5 Path2D, Color Gamuts, Alpha Traps &amp; OffscreenCanvas</h2>
       <p>
         Once your 2D graphics grow past simple demos, four browser internals become crucial for visual accuracy and rock-solid 60–120&nbsp;fps performance:
       </p>
@@ -369,7 +369,7 @@ self.onmessage = ({ data: { canvas, width, height } }) => {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">6.6 Curves, Separable Blurs, Linear Light &amp; Fast Hit-Testing</h2>
+      <h2 class="section-heading">8.6 Curves, Separable Blurs, Linear Light &amp; Fast Hit-Testing</h2>
       <ul>
         <li><strong>How Curves Get Filled (De Casteljau Flattening):</strong> Rasterizers fill polygons, not curved math directly. When you call <code>bezierCurveTo()</code>, Skia/CoreGraphics recursively splits the cubic curve at <code>t = 0.5</code> until each piece deviates from a straight line by less than <strong><code>0.25 px</code></strong>, then scanline-fills the resulting polygon using your winding rule (<code>nonzero</code> / <code>evenodd</code>).</li>
         <li><strong>Separable Blur Math (<code>O(K²) → O(2K)</code>):</strong> A naive <code>15×15</code> Gaussian blur samples <strong>225 neighbors</strong> per pixel! Because a 2D Gaussian equals the outer product of two 1D Gaussians, running one horizontal 1D pass (<code>15</code> reads) followed by one vertical 1D pass (<code>15</code> reads) produces the <em>mathematically identical image</em> in just <strong>30 reads/pixel (7.5× faster!)</strong>.</li>
@@ -396,7 +396,7 @@ function pickShape(pickCtx, x, y) {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 6A: 2D Affine Matrix Studio ---
+  // --- Lab 8A: 2D Affine Matrix Studio ---
   const mCanvas = container.querySelector('#c2d-matrix-canvas');
   const mReadout = container.querySelector('#c2d-matrix-readout');
   const basisIEl = container.querySelector('#c2d-basis-i');
@@ -523,7 +523,7 @@ export function mount(container, cleanup) {
   });
   drawMatrixLab();
 
-  // --- Lab 6B: Winding Rules & Porter-Duff Compositing ---
+  // --- Lab 8B: Winding Rules & Porter-Duff Compositing ---
   const wCanvas = container.querySelector('#c2d-winding-canvas');
   let fillRule = 'nonzero';
 
@@ -630,7 +630,7 @@ export function mount(container, cleanup) {
   container.querySelector('#c2d-comp-select').addEventListener('change', (e) => drawComposite(e.target.value));
   drawComposite('source-over');
 
-  // --- Lab 6C: 3×3 Convolution Studio ---
+  // --- Lab 8C: 3×3 Convolution Studio ---
   const convCanvas = container.querySelector('#c2d-conv-canvas');
   const convCtx = convCanvas.getContext('2d');
   const CW = 440, CH = 250;

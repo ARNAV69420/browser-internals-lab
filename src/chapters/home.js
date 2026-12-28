@@ -30,20 +30,14 @@ export function render(chapters) {
   return `
     <div class="hero-grid">
       <div>
-        <div class="hero-eyebrow">Interactive Engineering Handbook · 19 Chapters</div>
+        <div class="hero-eyebrow">Interactive Engineering Handbook · 21 Chapters · Live Source Included</div>
         <h1 class="hero-title">The Browser Internals Handbook</h1>
         <p class="hero-desc">
-          A first-principles engineering handbook spanning the full modern browser stack:
-          <strong>Event Loop</strong>, <strong>V8 / JIT &amp; GC</strong>, <strong>DOM/CSS Layout</strong>,
-          <strong>Workers</strong>, <strong>WebAssembly &amp; Rust</strong>, <strong>Canvas/WebGL/WebGPU</strong>,
-          <strong>GPUI</strong>, <strong>Audio DSP</strong>, <strong>WebCodecs</strong>,
-          <strong>In-Browser AI</strong>, <strong>OPFS Storage</strong>, <strong>Security (COOP/COEP)</strong>,
-          <strong>CRDTs</strong>, <strong>HTTP/3</strong>, <strong>WebSockets</strong>, and a full
-          <strong>Collaborative Canvas Capstone</strong>.
+          Assumes you <strong>only know JavaScript</strong> and nothing about browsers. Starts from processes, pixels, and VSync, then moves chronologically through the <strong>Event Loop</strong>, <strong>9-stage Frame Pipeline</strong>, <strong>DOM/CSS</strong>, <strong>V8/JIT</strong>, <strong>Workers</strong>, <strong>WASM &amp; Rust</strong>, <strong>Canvas/WebGL/WebGPU</strong>, <strong>GPUI</strong>, <strong>Audio DSP</strong>, <strong>WebCodecs</strong>, <strong>Local AI</strong>, <strong>OPFS</strong>, <strong>Security</strong>, <strong>CRDTs</strong>, <strong>HTTP/3</strong>, <strong>WebSockets</strong>, and a <strong>Capstone</strong>—with the <strong>exact live render source code</strong> on every page.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-primary" data-nav="pipeline">Start Ch 01 — Event Loop</button>
-          <button class="btn" data-nav="architecture">Ch 19 — Capstone &amp; Cheat Sheet</button>
+          <button class="btn btn-primary" data-nav="browser-arch">Start Ch 01 — What Is a Browser?</button>
+          <button class="btn" data-nav="frame-pipeline">Ch 03 — Frame Pipeline</button>
           <button class="btn" id="home-open-search" type="button">⌘K Search Handbook</button>
         </div>
       </div>
@@ -59,19 +53,43 @@ export function render(chapters) {
 
     <div class="stack-atlas">
       <div class="chapter-kicker">Interactive Architecture Atlas</div>
-      <h2 class="section-heading first">From Execution Loop to Real-Time Network &amp; AI</h2>
+      <h2 class="section-heading first">From Plain JavaScript to Pixels, Storage &amp; Network</h2>
       <p class="prose" style="color:var(--ink-secondary);margin-bottom:1.1rem">
-        Select any text inside a chapter to <strong>highlight &amp; comment</strong> (saved locally in <code>localStorage</code> with Markdown/JSON export), press <strong>⌘K</strong> or <strong>/</strong> to search every chapter, and use <strong>← / →</strong> to step cleanly.
+        Open the <strong>&lt;/&gt; LIVE SOURCE</strong> drawer on any page to read and copy the exact code driving every live canvas. Select any prose to <strong>highlight &amp; comment</strong> (saved locally with Markdown/JSON export), or press <strong>⌘K</strong> / <strong>/</strong> to search all 21 chapters.
       </p>
 
       <div class="stack-diagram">
+        <div class="stack-layer" data-nav="browser-arch">
+          <div class="stack-tier">Foundations</div>
+          <div class="stack-info">
+            <strong>What Is a Browser? (Processes, Threads &amp; VSync)</strong>
+            <span>JS vs Web APIs · Double/triple buffering · Tearing</span>
+          </div>
+          <div class="stack-go">Ch 01 →</div>
+        </div>
         <div class="stack-layer" data-nav="pipeline">
           <div class="stack-tier">Scheduling</div>
           <div class="stack-info">
-            <strong>Event Loop, Tasks, Microtasks &amp; Frame Pipeline</strong>
-            <span>8.33 ms / 16.67 ms budget · 9-stage VSync → Scanout</span>
+            <strong>The Event Loop, Queues &amp; Yielding</strong>
+            <span>Call Stack · Microtasks · async/await · rAF · Tasks</span>
           </div>
-          <div class="stack-go">Ch 01 →</div>
+          <div class="stack-go">Ch 02 →</div>
+        </div>
+        <div class="stack-layer" data-nav="frame-pipeline">
+          <div class="stack-tier">Frame Engine</div>
+          <div class="stack-info">
+            <strong>Anatomy of a Rendered Frame (9 Stages)</strong>
+            <span>Display Lists · 256×256 tiles · Reflow thrash arena</span>
+          </div>
+          <div class="stack-go">Ch 03 →</div>
+        </div>
+        <div class="stack-layer" data-nav="domcss">
+          <div class="stack-tier">DOM / CSS</div>
+          <div class="stack-info">
+            <strong>DOM, CSS Layout &amp; Stacking Contexts</strong>
+            <span>Right-to-left selectors · LayoutNG · Margin collapse</span>
+          </div>
+          <div class="stack-go">Ch 04 →</div>
         </div>
         <div class="stack-layer" data-nav="jsengine">
           <div class="stack-tier">JS Runtime</div>
@@ -79,15 +97,7 @@ export function render(chapters) {
             <strong>JS Engine Internals (V8, JIT &amp; Orinoco GC)</strong>
             <span>Hidden Classes · Inline Caches · Pointer compression</span>
           </div>
-          <div class="stack-go">Ch 02 →</div>
-        </div>
-        <div class="stack-layer" data-nav="domcss">
-          <div class="stack-tier">Engine Layout</div>
-          <div class="stack-info">
-            <strong>DOM, CSS Layout &amp; Compositor Tiles</strong>
-            <span>Right-to-left selectors · LayoutNG · Stacking contexts</span>
-          </div>
-          <div class="stack-go">Ch 03 →</div>
+          <div class="stack-go">Ch 05 →</div>
         </div>
         <div class="stack-layer" data-nav="workers">
           <div class="stack-tier">Concurrency</div>
@@ -95,7 +105,7 @@ export function render(chapters) {
             <strong>Web Workers, Transferables &amp; SharedArrayBuffer</strong>
             <span>OS threads · Cache lines · Lock-free ring buffers</span>
           </div>
-          <div class="stack-go">Ch 04 →</div>
+          <div class="stack-go">Ch 06 →</div>
         </div>
         <div class="stack-layer" data-nav="wasm">
           <div class="stack-tier">Native Speed</div>
@@ -103,7 +113,7 @@ export function render(chapters) {
             <strong>WebAssembly, WAT Syntax &amp; Rust Compilation</strong>
             <span>Live .wasm binary · Interactive WAT stepper · SIMD</span>
           </div>
-          <div class="stack-go">Ch 05 →</div>
+          <div class="stack-go">Ch 07 →</div>
         </div>
         <div class="stack-layer" data-nav="canvas">
           <div class="stack-tier">CPU 2D Raster</div>
@@ -111,7 +121,7 @@ export function render(chapters) {
             <strong>Canvas 2D, Affine Matrices &amp; ImageData Pipelines</strong>
             <span>DPR scaling · Winding rules · Linear light · Picking</span>
           </div>
-          <div class="stack-go">Ch 06 →</div>
+          <div class="stack-go">Ch 08 →</div>
         </div>
         <div class="stack-layer" data-nav="webgl">
           <div class="stack-tier">GPU Parallel</div>
@@ -119,7 +129,7 @@ export function render(chapters) {
             <strong>WebGL Pipeline, Barycentrics &amp; Editable GLSL Shaders</strong>
             <span>2×2 quads · Early-Z · TBDR · PBR &amp; SDFs</span>
           </div>
-          <div class="stack-go">Ch 07 →</div>
+          <div class="stack-go">Ch 09 →</div>
         </div>
         <div class="stack-layer" data-nav="webgpu">
           <div class="stack-tier">Compute GPU</div>
@@ -127,7 +137,7 @@ export function render(chapters) {
             <strong>WebGPU, WGSL &amp; Parallel Compute Shaders</strong>
             <span>Workgroup shared memory · drawIndirect · Flow-field</span>
           </div>
-          <div class="stack-go">Ch 08 →</div>
+          <div class="stack-go">Ch 10 →</div>
         </div>
         <div class="stack-layer" data-nav="gpui">
           <div class="stack-tier">GPU UI Engine</div>
@@ -135,7 +145,7 @@ export function render(chapters) {
             <strong>GPU-Accelerated UI &amp; Zed’s GPUI Architecture</strong>
             <span>SDF quads · Glyph atlas · HarfBuzz · Ropes</span>
           </div>
-          <div class="stack-go">Ch 09 →</div>
+          <div class="stack-go">Ch 11 →</div>
         </div>
         <div class="stack-layer" data-nav="procedural">
           <div class="stack-tier">Spatial Math</div>
@@ -143,7 +153,7 @@ export function render(chapters) {
             <strong>Gradient Noise, fBM, Curl Noise &amp; Erosion</strong>
             <span>PCG integer hashes · Marching Squares · Terrain</span>
           </div>
-          <div class="stack-go">Ch 10 →</div>
+          <div class="stack-go">Ch 12 →</div>
         </div>
         <div class="stack-layer" data-nav="audio">
           <div class="stack-tier">Real-Time DSP</div>
@@ -151,7 +161,7 @@ export function render(chapters) {
             <strong>Web Audio Graph, FFT, PolyBLEP &amp; LUFS</strong>
             <span>128-sample quantum · Biquad filters · Convolution</span>
           </div>
-          <div class="stack-go">Ch 11 →</div>
+          <div class="stack-go">Ch 13 →</div>
         </div>
         <div class="stack-layer" data-nav="webcodecs">
           <div class="stack-tier">Video Media</div>
@@ -159,7 +169,7 @@ export function render(chapters) {
             <strong>WebCodecs, Chroma Subsampling &amp; GOPs</strong>
             <span>4:4:4 vs 4:2:0 · I/P/B seeking · Zero-copy VideoFrame</span>
           </div>
-          <div class="stack-go">Ch 12 →</div>
+          <div class="stack-go">Ch 14 →</div>
         </div>
         <div class="stack-layer" data-nav="ai">
           <div class="stack-tier">Local AI</div>
@@ -167,7 +177,7 @@ export function render(chapters) {
             <strong>In-Browser AI: WebGPU LLMs, ONNX &amp; WebNN</strong>
             <span>INT4 quantization · KV-cache VRAM math · NPU graphs</span>
           </div>
-          <div class="stack-go">Ch 13 →</div>
+          <div class="stack-go">Ch 15 →</div>
         </div>
         <div class="stack-layer" data-nav="storage">
           <div class="stack-tier">Persistence</div>
@@ -175,7 +185,7 @@ export function render(chapters) {
             <strong>Browser Storage, IndexedDB, LevelDB/SQLite &amp; OPFS</strong>
             <span>Live quota telemetry · Web Locks · OPFS VFS</span>
           </div>
-          <div class="stack-go">Ch 14 →</div>
+          <div class="stack-go">Ch 16 →</div>
         </div>
         <div class="stack-layer" data-nav="security">
           <div class="stack-tier">Sandbox</div>
@@ -183,7 +193,7 @@ export function render(chapters) {
             <strong>Browser Security, Site Isolation &amp; COOP/COEP</strong>
             <span>Spectre · Cross-origin isolation · CORS · CSP</span>
           </div>
-          <div class="stack-go">Ch 15 →</div>
+          <div class="stack-go">Ch 17 →</div>
         </div>
         <div class="stack-layer" data-nav="crdt">
           <div class="stack-tier">Local-First</div>
@@ -191,7 +201,7 @@ export function render(chapters) {
             <strong>Local-First Sync, CRDTs, RGA &amp; State Vectors</strong>
             <span>PN-Counters · RLE runs · Local UndoManager</span>
           </div>
-          <div class="stack-go">Ch 16 →</div>
+          <div class="stack-go">Ch 18 →</div>
         </div>
         <div class="stack-layer" data-nav="networking">
           <div class="stack-tier">HTTP Stack</div>
@@ -199,7 +209,7 @@ export function render(chapters) {
             <strong>Networking: DNS, TLS 1.3, HTTP/2 &amp; HTTP/3</strong>
             <span>Waterfall simulator · HPACK/QPACK · Service Workers</span>
           </div>
-          <div class="stack-go">Ch 17 →</div>
+          <div class="stack-go">Ch 19 →</div>
         </div>
         <div class="stack-layer" data-nav="websockets">
           <div class="stack-tier">Real-Time Net</div>
@@ -207,7 +217,7 @@ export function render(chapters) {
             <strong>WebSockets, SSE &amp; WebTransport (QUIC)</strong>
             <span>RFC 6455 encoder · TCP_NODELAY · Binary DataView</span>
           </div>
-          <div class="stack-go">Ch 18 →</div>
+          <div class="stack-go">Ch 20 →</div>
         </div>
         <div class="stack-layer" data-nav="architecture">
           <div class="stack-tier">Capstone</div>
@@ -215,13 +225,13 @@ export function render(chapters) {
             <strong>Collaborative Canvas Architecture &amp; Cheat Sheet</strong>
             <span>Full-stack tracer · Printable Browser Numbers table</span>
           </div>
-          <div class="stack-go">Ch 19 →</div>
+          <div class="stack-go">Ch 21 →</div>
         </div>
       </div>
     </div>
 
     <div class="chapter-kicker">Handbook Contents</div>
-    <h2 class="section-heading first">Nineteen Deep-Dive Chapters</h2>
+    <h2 class="section-heading first">Twenty-One Deep-Dive Chapters</h2>
     <div class="curriculum-grid">
       ${cards}
     </div>
