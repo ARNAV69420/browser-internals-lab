@@ -6,6 +6,7 @@
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
     "build:sources": "node scripts/build-live-sources.mjs",
+    "verify": "node scripts/verify-handbook.mjs",
     "dev": "node scripts/build-wasm.mjs && node scripts/build-live-sources.mjs && vite",
     "build": "node scripts/build-wasm.mjs && node scripts/build-live-sources.mjs && vite build",
     "preview": "vite preview"

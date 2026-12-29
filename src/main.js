@@ -3,61 +3,78 @@ import './styles/layout.css';
 import './styles/labs.css';
 import './styles/features.css';
 
-import { bindCopyButtons, bindQuizzes, createCleanupRegistry, liveCodeDrawer } from './components/ui.js';
+import { bindCopyButtons, bindQuizzes, createCleanupRegistry, escapeHtml, highlightCode } from './components/ui.js';
 import { detectRefreshRate } from './components/refreshRate.js';
 import { createSearchPalette } from './components/search.js';
 import { createAnnotationManager } from './components/annotations.js';
-import { LIVE_SOURCES } from './data/liveSources.js';
+import { createGlossaryController } from './components/glossary.js';
+import { CHAPTER_METAS } from './data/chapterMeta.js';
+import { LIVE_SOURCE_INDEX } from './data/liveSourceIndex.js';
 
-import * as home from './chapters/home.js';
-import * as browserArch from './chapters/browser-arch.js';
-import * as pipeline from './chapters/pipeline.js';
-import * as framePipeline from './chapters/frame-pipeline.js';
-import * as domcss from './chapters/domcss.js';
-import * as jsengine from './chapters/jsengine.js';
-import * as workers from './chapters/workers.js';
-import * as wasm from './chapters/wasm.js';
-import * as canvas from './chapters/canvas.js';
-import * as webgl from './chapters/webgl.js';
-import * as webgpu from './chapters/webgpu.js';
-import * as gpui from './chapters/gpui.js';
-import * as procedural from './chapters/procedural.js';
-import * as audio from './chapters/audio.js';
-import * as webcodecs from './chapters/webcodecs.js';
-import * as ai from './chapters/ai.js';
-import * as storage from './chapters/storage.js';
-import * as security from './chapters/security.js';
-import * as crdt from './chapters/crdt.js';
-import * as networking from './chapters/networking.js';
-import * as websockets from './chapters/websockets.js';
-import * as architecture from './chapters/architecture.js';
+// Per-chapter lazy dynamic imports so initial load drops ~10× (no monolithic chunk!)
+const CHAPTER_LOADERS = {
+  home: () => import('./chapters/home.js'),
+  'browser-arch': () => import('./chapters/browser-arch.js'),
+  pipeline: () => import('./chapters/pipeline.js'),
+  'frame-pipeline': () => import('./chapters/frame-pipeline.js'),
+  domcss: () => import('./chapters/domcss.js'),
+  jsengine: () => import('./chapters/jsengine.js'),
+  workers: () => import('./chapters/workers.js'),
+  wasm: () => import('./chapters/wasm.js'),
+  canvas: () => import('./chapters/canvas.js'),
+  webgl: () => import('./chapters/webgl.js'),
+  webgpu: () => import('./chapters/webgpu.js'),
+  gpui: () => import('./chapters/gpui.js'),
+  procedural: () => import('./chapters/procedural.js'),
+  audio: () => import('./chapters/audio.js'),
+  webcodecs: () => import('./chapters/webcodecs.js'),
+  ai: () => import('./chapters/ai.js'),
+  storage: () => import('./chapters/storage.js'),
+  security: () => import('./chapters/security.js'),
+  crdt: () => import('./chapters/crdt.js'),
+  networking: () => import('./chapters/networking.js'),
+  websockets: () => import('./chapters/websockets.js'),
+  architecture: () => import('./chapters/architecture.js'),
+};
 
-const MODULES = [
-  home,
-  browserArch,
-  pipeline,
-  framePipeline,
-  domcss,
-  jsengine,
-  workers,
-  wasm,
-  canvas,
-  webgl,
-  webgpu,
-  gpui,
-  procedural,
-  audio,
-  webcodecs,
-  ai,
-  storage,
-  security,
-  crdt,
-  networking,
-  websockets,
-  architecture,
-];
-const CHAPTER_MAP = new Map(MODULES.map((m) => [m.meta.id, m]));
-const METAS = MODULES.map((m) => m.meta);
+// Honest classification per chapter: which labs run REAL browser APIs vs visual simulations
+const LAB_REAL_IDS = new Set([
+  'jsengine',      // Lab 5B executes real 8M JS property-lookup benchmark
+  'workers',       // real OS Web Worker pool + structured clone/transferable bench
+  'wasm',          // real compiled 1,743-byte renderer.wasm binary
+  'canvas',        // real Canvas 2D Context & ImageData pixel manipulation
+  'webgl',         // real GPU WebGL shader compilation & rasterizer
+  'audio',         // real AudioContext + BiquadFilter + AnalyserNode FFT
+  'storage',       // real localStorage / sessionStorage / IndexedDB / StorageManager
+  'frame-pipeline', // real 120-DOM-node reflow thrashing loop (Lab 3B)
+]);
+const LAB_REAL_OVERRIDES = {
+  'Lab 1A': 'sim', 'Lab 1B': 'sim',
+  'Lab 2A': 'sim', 'Lab 2B': 'real',
+  'Lab 3A': 'sim', 'Lab 3B': 'real',
+  'Lab 4A': 'sim', 'Lab 4B': 'real',
+  'Lab 5A': 'sim', 'Lab 5B': 'real',
+  'Lab 6A': 'real', 'Lab 6B': 'real', 'Lab 6C': 'sim',
+  'Lab 7A': 'real', 'Lab 7B': 'real', 'Lab 7C': 'sim',
+  'Lab 8A': 'real', 'Lab 8B': 'real', 'Lab 8C': 'real',
+  'Lab 9A': 'real', 'Lab 9B': 'sim', 'Lab 9C': 'real',
+  'Lab 10A': 'sim', 'Lab 10B': 'sim',
+  'Lab 11A': 'sim', 'Lab 11B': 'sim',
+  'Lab 12A': 'real',
+  'Lab 13A': 'real', 'Lab 13B': 'sim',
+  'Lab 14A': 'real', 'Lab 14B': 'sim',
+  'Lab 15A': 'real', 'Lab 15B': 'sim',
+  'Lab 16A': 'real', 'Lab 16B': 'sim',
+  'Lab 17A': 'sim', 'Lab 17B': 'sim', 'Lab 17C': 'sim',
+  'Lab 18A': 'sim',
+  'Lab 19A': 'sim', 'Lab 19B': 'sim',
+  'Lab 20A': 'real', 'Lab 20B': 'sim',
+  'Lab 21A': 'sim', 'Lab 21B': 'sim',
+};
+
+const METAS = CHAPTER_METAS;
+const META_MAP = new Map(METAS.map((m) => [m.id, m]));
+const CHAPTER_CACHE = new Map();
 
 const STORAGE_KEY = 'bil_visited_chapters';
 const THEME_KEY = 'bil_theme';
@@ -69,9 +86,7 @@ function getTheme() {
 function setTheme(theme) {
   if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
   else document.documentElement.removeAttribute('data-theme');
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {}
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
   syncThemeButtons();
 }
 
@@ -87,20 +102,15 @@ function syncThemeButtons() {
 }
 
 function getVisited() {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
-  } catch {
-    return new Set();
-  }
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')); }
+  catch { return new Set(); }
 }
 
 function markVisited(id) {
   if (id === 'home') return;
   const set = getVisited();
   set.add(id);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
-  } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...set])); } catch {}
 }
 
 function resetAllProgress() {
@@ -108,8 +118,7 @@ function resetAllProgress() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('bil_quizzes');
   } catch {}
-  const cur = location.hash.replace(/^#/, '') || 'home';
-  navigate(cur, false);
+  navigate(currentChapterId, false);
 }
 
 function buildShell() {
@@ -196,7 +205,7 @@ function buildShell() {
 function renderSidebar(activeId) {
   const visited = getVisited();
   const totalChapters = METAS.length - 1;
-  const doneCount = [...visited].filter((id) => id !== 'home' && CHAPTER_MAP.has(id)).length;
+  const doneCount = [...visited].filter((id) => id !== 'home' && META_MAP.has(id)).length;
   document.querySelector('#progress-label').textContent = `${doneCount} / ${totalChapters}`;
   document.querySelector('#progress-fill').style.width = `${Math.round((doneCount / totalChapters) * 100)}%`;
 
@@ -263,25 +272,73 @@ function buildPager(activeId) {
   `;
 }
 
-function buildFullLiveSourceBlock(id) {
-  const entry = LIVE_SOURCES[id];
+function buildLazyLiveSourceShell(id) {
+  const entry = LIVE_SOURCE_INDEX[id];
   if (!entry) return '';
   return `
     <div style="margin-top:2.4rem">
-      <div class="chapter-kicker" style="margin-bottom:1.25rem">Full Unminified Live Rendering Code</div>
-      ${liveCodeDrawer(
-        `Complete exact mount() source running this page — ${entry.file} (${entry.lines} lines)`,
-        entry.code,
-        'js'
-      )}
+      <div class="chapter-kicker" style="margin-bottom:1.25rem">Full Unminified Live Rendering Code (Lazy-Loaded)</div>
+      <details class="deep-dive live-code-drawer" data-lazy-source="${id}">
+        <summary><span class="live-code-badge">&lt;/&gt; LIVE SOURCE</span> Complete exact mount() source — ${escapeHtml(entry.file)} (${entry.lines} lines)</summary>
+        <div class="dd-content" style="padding:0">
+          <div class="code-well" style="margin:0;border:none;border-radius:0 0 var(--radius-md) var(--radius-md)">
+            <div class="code-header">
+              <span>${escapeHtml(entry.file)}</span>
+              <span style="display:flex;align-items:center;gap:0.55rem">
+                <span>JS</span>
+                <button class="copy-code-btn" type="button" data-copy-code>Copy</button>
+              </span>
+            </div>
+            <pre><code data-lazy-code>// Loading source chunk on demand…</code></pre>
+          </div>
+        </div>
+      </details>
     </div>
   `;
 }
 
+function bindLazySourceDrawers(article) {
+  article.querySelectorAll('details[data-lazy-source]').forEach((details) => {
+    let loaded = false;
+    details.addEventListener('toggle', async () => {
+      if (!details.open || loaded) return;
+      loaded = true;
+      const id = details.dataset.lazySource;
+      const codeEl = details.querySelector('[data-lazy-code]');
+      const entry = LIVE_SOURCE_INDEX[id];
+      if (!entry || !codeEl) return;
+      try {
+        const mod = await entry.load();
+        codeEl.innerHTML = highlightCode(String(mod.default || '').trim(), 'js');
+      } catch {
+        codeEl.textContent = '// Failed to load live source chunk.';
+      }
+    });
+  });
+}
+
+function applyLabBadges(article, chapterId) {
+  article.querySelectorAll('.lab-kicker').forEach((el) => {
+    if (el.querySelector('.lab-badge')) return;
+    const m = el.textContent.match(/Lab\s+(\d+[A-Z])/);
+    const key = m ? `Lab ${m[1]}` : '';
+    const kind = LAB_REAL_OVERRIDES[key] || (LAB_REAL_IDS.has(chapterId) ? 'real' : 'sim');
+    const badge = document.createElement('span');
+    badge.className = `lab-badge ${kind}`;
+    badge.textContent = kind === 'real' ? 'REAL API' : 'SIMULATION';
+    badge.title = kind === 'real'
+      ? 'Runs live against real browser engine / hardware APIs'
+      : 'Interactive visual simulation designed for universal compatibility';
+    el.appendChild(badge);
+  });
+}
+
 let activeCleanup = createCleanupRegistry();
 let currentChapterId = 'home';
+let navSeq = 0;
 let annotations = null;
 let search = null;
+let glossary = null;
 
 function closeDrawer() {
   document.querySelector('#sidebar')?.classList.remove('open');
@@ -314,8 +371,9 @@ function scrollToText(query) {
   }
 }
 
-function navigate(id, pushHash = true, afterMount = null) {
-  const target = CHAPTER_MAP.has(id) ? id : 'home';
+async function navigate(id, pushHash = true, afterMount = null) {
+  const target = META_MAP.has(id) ? id : 'home';
+  const mySeq = ++navSeq;
   currentChapterId = target;
   if (pushHash && location.hash !== `#${target}`) {
     history.pushState(null, '', `#${target}`);
@@ -327,10 +385,18 @@ function navigate(id, pushHash = true, afterMount = null) {
   markVisited(target);
   renderSidebar(target);
   closeDrawer();
+  glossary?.hide();
 
-  const mod = CHAPTER_MAP.get(target);
   const article = document.querySelector('#article');
-  article.innerHTML = mod.render(METAS) + buildFullLiveSourceBlock(target) + buildPager(target);
+  let mod = CHAPTER_CACHE.get(target);
+  if (!mod) {
+    article.innerHTML = `<div class="chapter-loading">Loading Chapter ${META_MAP.get(target)?.num || ''}…</div>`;
+    mod = await CHAPTER_LOADERS[target]();
+    CHAPTER_CACHE.set(target, mod);
+    if (mySeq !== navSeq) return; // superseded by a newer click
+  }
+
+  article.innerHTML = mod.render(METAS) + buildLazyLiveSourceShell(target) + buildPager(target);
 
   // Re-trigger subtle entrance animation
   article.style.animation = 'none';
@@ -340,12 +406,15 @@ function navigate(id, pushHash = true, afterMount = null) {
   bindNavButtons(article);
   bindQuizzes(article);
   bindCopyButtons(article);
+  bindLazySourceDrawers(article);
+  applyLabBadges(article, target);
   mod.mount(article, activeCleanup);
 
   const homeSearchBtn = article.querySelector('#home-open-search');
   if (homeSearchBtn) homeSearchBtn.addEventListener('click', () => search?.open());
 
-  if (annotations) annotations.applyHighlights();
+  glossary?.decorate(article, target);
+  annotations?.applyHighlights();
 
   document.title = `${mod.meta.title} — The Browser Internals Handbook`;
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -368,12 +437,15 @@ const app = document.querySelector('#app');
 app.innerHTML = buildShell();
 
 search = createSearchPalette({
-  modules: MODULES,
   onSelect: (id, q) => navigate(id, true, () => scrollToText(q)),
 });
 
+glossary = createGlossaryController({
+  onNavigate: (id) => navigate(id),
+});
+
 annotations = createAnnotationManager({
-  getCurrentChapter: () => CHAPTER_MAP.get(currentChapterId)?.meta,
+  getCurrentChapter: () => META_MAP.get(currentChapterId),
   getArticleEl: () => document.querySelector('#article'),
   onJump: (chapterId, cb) => {
     if (chapterId === currentChapterId) cb();
@@ -435,12 +507,13 @@ window.addEventListener('keydown', (e) => {
   if (isMod && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (search.isOpen()) search.close();
-    else { annotations.closeAny(); closeDrawer(); search.open(); }
+    else { annotations.closeAny(); glossary.hide(); closeDrawer(); search.open(); }
     return;
   }
   if (e.key === 'Escape') {
     if (search.isOpen()) { search.close(); return; }
     if (annotations.isOpen()) { annotations.closeAny(); return; }
+    glossary.hide();
     closeDrawer();
     return;
   }

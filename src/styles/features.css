@@ -636,3 +636,103 @@ mark.bil-mark.flash {
   0%, 100% { stroke-opacity: 1; }
   50% { stroke-opacity: 0.45; }
 }
+
+/* --- Inline Glossary Terms & Popover --- */
+.gloss-term {
+  border-bottom: 1.5px dotted var(--accent-blue);
+  cursor: help;
+  transition: background 140ms var(--ease), color 140ms var(--ease);
+}
+
+.gloss-term:hover,
+.gloss-term:focus {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  outline: none;
+  border-radius: 2px;
+}
+
+.gloss-popover {
+  position: fixed;
+  z-index: 180;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  padding: 0.72rem 0.88rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+}
+
+.gloss-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.gloss-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.32rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-primary);
+}
+
+.gloss-ch-link {
+  border: none;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 0.14rem 0.42rem;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.gloss-body {
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+/* --- Lab Honesty Badges (REAL API vs SIMULATION) --- */
+.lab-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.48rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.lab-badge.real {
+  background: var(--accent-teal-soft);
+  color: var(--accent-teal);
+  border: 1px solid rgba(31, 110, 92, 0.25);
+}
+
+.lab-badge.sim {
+  background: var(--accent-ochre-soft);
+  color: var(--accent-ochre);
+  border: 1px solid rgba(154, 101, 16, 0.25);
+}
+
+/* --- Lazy Chapter Loader State --- */
+.chapter-loading {
+  padding: 4rem 1rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}

@@ -1,39 +1,24 @@
-// Full-text Command Palette Search (⌘K / Ctrl+K / /) across all handbook chapters
+// Full-text Command Palette Search (⌘K / Ctrl+K / /) backed by a lazily loaded index chunk!
 import { escapeHtml } from './ui.js';
 
-export function createSearchPalette({ modules, onSelect }) {
-  // Build lightweight search index lazily on first open so initial boot stays instant
+export function createSearchPalette({ onSelect }) {
   let index = null;
+  let loading = null;
   let activeIdx = 0;
   let currentMatches = [];
 
-  function ensureIndex() {
+  async function ensureIndex() {
     if (index) return index;
-    const parser = new DOMParser();
-    index = modules.map((mod) => {
-      let text = '';
-      let headings = [];
-      try {
-        const html = mod.render(modules.map((m) => m.meta));
-        const doc = parser.parseFromString(html, 'text/html');
-        headings = [...doc.querySelectorAll('h1, h2, h3, .lab-title')]
-          .map((el) => el.textContent.trim())
-          .filter(Boolean);
-        text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
-      } catch {
-        text = `${mod.meta.title} ${mod.meta.subtitle}`;
-      }
-      return {
-        id: mod.meta.id,
-        num: mod.meta.num,
-        title: mod.meta.title,
-        subtitle: mod.meta.subtitle,
-        headings,
-        text,
-        lower: `${mod.meta.title} ${mod.meta.subtitle} ${text}`.toLowerCase(),
-      };
-    });
-    return index;
+    if (!loading) {
+      loading = import('../data/searchIndex.js').then((mod) => {
+        index = mod.SEARCH_INDEX.map((d) => ({
+          ...d,
+          lower: `${d.title} ${d.subtitle} ${d.text}`.toLowerCase(),
+        }));
+        return index;
+      });
+    }
+    return loading;
   }
 
   const backdrop = document.createElement('div');
@@ -43,7 +28,7 @@ export function createSearchPalette({ modules, onSelect }) {
     <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Search handbook">
       <div class="cmd-input-row">
         <span class="cmd-icon">⌕</span>
-        <input class="cmd-input" id="cmd-input" type="text" placeholder="Search 19 chapters, concepts, APIs, errors…" autocomplete="off" spellcheck="false" />
+        <input class="cmd-input" id="cmd-input" type="text" placeholder="Search 21 chapters, concepts, APIs, errors…" autocomplete="off" spellcheck="false" />
         <kbd class="cmd-kbd">ESC</kbd>
       </div>
       <div class="cmd-results" id="cmd-results"></div>
@@ -78,9 +63,13 @@ export function createSearchPalette({ modules, onSelect }) {
     );
   }
 
-  function renderResults(rawQ) {
+  async function renderResults(rawQ) {
+    if (!index) {
+      resultsEl.innerHTML = '<div class="cmd-empty">Loading search index…</div>';
+      await ensureIndex();
+    }
     const q = rawQ.trim().toLowerCase();
-    const docs = ensureIndex();
+    const docs = index;
     if (!q) {
       currentMatches = docs.slice(0, 10).map((d) => ({ entry: d, heading: d.headings[0] || d.title, score: 1 }));
     } else {
@@ -123,7 +112,7 @@ export function createSearchPalette({ modules, onSelect }) {
           <div class="cmd-item-top">
             <span class="cmd-num">${entry.num}</span>
             <span class="cmd-title">${escapeHtml(entry.title)}</span>
-            ${heading && heading !== entry.title ? `<span class="cmd-sec">${escapeHtml(heading.slice(0, 40))}</span>` : ''}
+            ${heading && heading !== entry.title ? `<span class="cmd-sec">${escapeHtml(heading.slice(0, 42))}</span>` : ''}
           </div>
           <div class="cmd-snippet">${snippetFor(entry, q)}</div>
         </button>`
@@ -144,7 +133,6 @@ export function createSearchPalette({ modules, onSelect }) {
   }
 
   function open() {
-    ensureIndex();
     backdrop.classList.add('open');
     activeIdx = 0;
     renderResults(input.value);

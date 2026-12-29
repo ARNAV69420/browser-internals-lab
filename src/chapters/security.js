@@ -148,6 +148,38 @@ Referrer-Policy: strict-origin-when-cross-origin`,
       `<p>With <code>require-corp</code>, a single avatar image from a third-party server that forgot to send <code>Cross-Origin-Resource-Policy: cross-origin</code> breaks hard. <strong><code>COEP: credentialless</code></strong> tells the browser to load unannotated cross-origin subresources <em>without cookies or client certs</em>—preventing private credentialed data from entering your process while letting public images load cleanly! (Supported in Chromium &amp; Firefox.)</p>`
     )}
 
+    <div class="lab">
+      <div class="lab-header">
+        <div class="lab-title-group">
+          <span class="lab-kicker">Lab 17C · Clickable Sandbox Map</span>
+          <span class="lab-title">Site Isolation, Same-Origin &amp; Attack Boundary Diagram</span>
+        </div>
+        <div class="seg-group" id="sec-bound-pick">
+          <button class="seg-btn active" data-b="sop">Same-Origin Read</button>
+          <button class="seg-btn" data-b="spectre">Site Isolation vs Spectre</button>
+          <button class="seg-btn" data-b="corb">CORB / ORB Gate</button>
+          <button class="seg-btn" data-b="csrf">SameSite Cookie Shield</button>
+        </div>
+      </div>
+      <div class="lab-body">
+        <div class="lab-stage" style="padding:0.85rem;background:#0e1116">
+          <div id="sec-bound-svg"></div>
+          <div id="sec-bound-note" style="font-family:var(--font-mono);font-size:0.75rem;color:#cfd5df;margin-top:0.55rem;padding:0.45rem 0.65rem;background:#161a21;border-radius:4px;border:1px solid #262c36"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h2 class="section-heading">17.3 SameSite Cookies, Prototype Pollution, SRI &amp; Passkeys (WebAuthn)</h2>
+      <ul>
+        <li><strong><code>SameSite</code> Cookie Modes (CSRF Defense):</strong> <code>Strict</code> never sends the cookie on cross-site navigations (safest, breaks email-link logins). <code>Lax</code> (modern browser default) sends it on top-level <code>GET</code> link clicks, blocks cross-site <code>POST</code>/<code>fetch</code>. <code>None; Secure</code> sends everywhere (required for third-party embeds, heavily restricted by browsers).</li>
+        <li><strong><code>HttpOnly</code> + <code>Secure</code> + <code>__Host-</code> Prefix:</strong> Always mark session cookies <code>HttpOnly</code> (invisible to <code>document.cookie</code>, blocks token theft via XSS), <code>Secure</code> (HTTPS only), and prefix with <code>__Host-</code> so subdomains can't hijack them via cookie-tossing!</li>
+        <li><strong>Subresource Integrity (SRI):</strong> Loading scripts from a CDN? Add <code>integrity="sha384-..." crossorigin="anonymous"</code> so the browser refuses to execute the script if even a single bit was tampered with on the CDN.</li>
+        <li><strong>Prototype Pollution (Pure-JS Vulnerability):</strong> Merging untrusted JSON blindly (<code>dst[k] = src[k]</code>) lets an attacker send <code>{"__proto__":{"isAdmin":true}}</code>—poisoning <em>every</em> object in your app! Always use <code>Object.create(null)</code> or <code>Map</code> for dynamic dictionaries, or block <code>__proto__</code> / <code>constructor</code> / <code>prototype</code>.</li>
+        <li><strong>Passkeys / WebAuthn (Phishing-Proof Auth):</strong> Uses OS-backed asymmetric crypto bound cryptographically to the exact <strong>origin</strong>. Even if a user types onto a lookalike domain (<code>examp1e.com</code>), the authenticator refuses to sign!</li>
+      </ul>
+    </div>
+
     ${quizHtml(
       'security-q1',
       'Which combination of HTTP response headers enables window.crossOriginIsolated and unlocks SharedArrayBuffer?',
@@ -245,6 +277,77 @@ export function mount(container, cleanup) {
       flowEl.innerHTML = corsFlows[btn.dataset.m];
     });
   });
+
+  // --- Lab 17C: Site Isolation & Attack Boundary SVG ---
+  const boundSvg = container.querySelector('#sec-bound-svg');
+  const boundNote = container.querySelector('#sec-bound-note');
+  const BOUNDARIES = {
+    sop: {
+      note: 'Same-Origin Policy: https://app.com can read responses from https://app.com, while cross-origin JS reads from https://bank.com are blocked unless bank.com explicitly sends CORS headers.',
+      a: '#52ba9f', b: '#e0724c', c: '#6eafd2',
+      arrow1: '✓ READ OK', arrow1c: '#52ba9f',
+      arrow2: '✕ SOP BLOCKED', arrow2c: '#e0724c',
+    },
+    spectre: {
+      note: 'Site Isolation puts ads.evil.com into a COMPLETELY SEPARATE OS Renderer Process—so even a Spectre speculative-execution exploit cannot read RAM inside app.com’s banking tab!',
+      a: '#6eafd2', b: '#e0724c', c: '#a78bfa',
+      arrow1: 'OS PROCESS WALL', arrow1c: '#e0b45c',
+      arrow2: '✕ RAM ISOLATED', arrow2c: '#e0724c',
+    },
+    corb: {
+      note: 'CORB / ORB (Cross-Origin Read Blocking) stops secret JSON/HTML from bank.com inside the Network Process BEFORE bytes ever enter evil.com’s Renderer RAM!',
+      a: '#52ba9f', b: '#e0724c', c: '#e0b45c',
+      arrow1: 'INSPECT MIME', arrow1c: '#e0b45c',
+      arrow2: '✕ DROPPED IN NET', arrow2c: '#e0724c',
+    },
+    csrf: {
+      note: 'SameSite=Lax blocks browsers from attaching session cookies to cross-site POST/fetch requests forged by evil.com, neutralizing classic CSRF attacks automatically.',
+      a: '#52ba9f', b: '#e0724c', c: '#6eafd2',
+      arrow1: 'NO COOKIE SENT', arrow1c: '#e0724c',
+      arrow2: '401 REJECTED', arrow2c: '#e0b45c',
+    },
+  };
+  function renderBound(mode) {
+    const cfg = BOUNDARIES[mode];
+    boundSvg.innerHTML = `<svg viewBox="0 0 760 156" width="100%" role="img" aria-label="Browser security boundary diagram">
+      <rect x="10" y="16" width="200" height="122" rx="8" fill="#17202b" stroke="${cfg.a}" stroke-width="2"/>
+      <text x="110" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="${cfg.a}" font-weight="700">PROCESS A · app.com</text>
+      <text x="110" y="72" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#ece8df">Trusted Tab Heap</text>
+      <text x="110" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#9b9589">Session · DOM · JS</text>
+      <rect x="30" y="108" width="160" height="20" rx="4" fill="#1f2a38"/>
+      <text x="110" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#52ba9f">__Host-sid=HttpOnly</text>
+
+      <line x1="210" y1="77" x2="294" y2="77" stroke="${cfg.arrow1c}" stroke-width="2" stroke-dasharray="5 3"/>
+      <rect x="213" y="49" width="78" height="18" rx="4" fill="#1b212c" stroke="${cfg.arrow1c}"/>
+      <text x="252" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" fill="${cfg.arrow1c}" font-weight="700">${cfg.arrow1}</text>
+
+      <rect x="296" y="16" width="168" height="122" rx="8" fill="#231c15" stroke="${cfg.c}" stroke-width="2"/>
+      <text x="380" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="${cfg.c}" font-weight="700">BROWSER / NET GATE</text>
+      <text x="380" y="74" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#ece8df">SOP · CORS · CORB</text>
+      <text x="380" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#b9b3a7">SameSite · COOP/COEP</text>
+      <text x="380" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#e0b45c">Enforced outside tab JS</text>
+
+      <line x1="466" y1="77" x2="548" y2="77" stroke="${cfg.arrow2c}" stroke-width="2" stroke-dasharray="5 3"/>
+      <rect x="468" y="49" width="78" height="18" rx="4" fill="#2a1a17" stroke="${cfg.arrow2c}"/>
+      <text x="507" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${cfg.arrow2c}" font-weight="700">${cfg.arrow2}</text>
+
+      <rect x="550" y="16" width="200" height="122" rx="8" fill="#27191a" stroke="${cfg.b}" stroke-width="2"/>
+      <text x="650" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="${cfg.b}" font-weight="700">PROCESS B · evil.com</text>
+      <text x="650" y="72" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#ece8df">Untrusted Origin</text>
+      <text x="650" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#9b9589">Separate PID &amp; Sandbox</text>
+      <rect x="570" y="108" width="160" height="20" rx="4" fill="#361e20"/>
+      <text x="650" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#e0724c">No cross-site RAM read</text>
+    </svg>`;
+    boundNote.textContent = cfg.note;
+  }
+  container.querySelectorAll('#sec-bound-pick .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('#sec-bound-pick .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderBound(btn.dataset.b);
+    });
+  });
+  renderBound('sop');
 
   cleanup.add(() => {});
 }
