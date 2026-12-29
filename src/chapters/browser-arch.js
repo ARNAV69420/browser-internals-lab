@@ -7,7 +7,7 @@ export const meta = {
   title: 'What Is a Browser? (JS → Screen)',
   subtitle: 'Processes, threads, DOM bindings, pixels, VSync & tearing',
   cardDesc: 'Zero browser background assumed: start from plain JavaScript and learn how OS processes, threads, C++ bindings, monitor scanout, and double buffering put a single pixel on your screen.',
-  readTime: '16 min',
+  readTime: '22 min',
   labsCount: '2 Live Labs',
 };
 
@@ -52,7 +52,7 @@ export function render() {
     <div class="chapter-kicker">
       <span>Chapter 01 · Foundations</span>
       <span class="meta-sep">·</span>
-      <span class="meta-time">16 min read</span>
+      <span class="meta-time">22 min read</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">Zero Prior Browser Knowledge</span>
     </div>
@@ -65,7 +65,7 @@ export function render() {
       <div class="takeaways-label">What you will master</div>
       <ul>
         <li>Why <strong>JavaScript itself has no screen, no timers, and no DOM</strong>—everything visual comes from the C++/Rust browser shell wrapping it.</li>
-        <li>How a modern browser splits work across <strong>OS Processes</strong> (tab isolation, GPU, Network) and <strong>Threads</strong> inside one tab.</li>
+        <li>How a modern browser splits work across <strong>5 OS Process types</strong> and the exact <strong>threads inside each one</strong>.</li>
         <li>What a <strong>pixel</strong>, <strong>framebuffer</strong>, and <strong>monitor scanout (60 Hz / 120 Hz VSync)</strong> physically do.</li>
         <li>Why <strong>double buffering</strong> prevents <em>screen tearing</em>—and the latency trade-off of <strong>triple buffering</strong>.</li>
       </ul>
@@ -90,35 +90,60 @@ export function render() {
 
       <h2 class="section-heading">1.1 Inside the Browser: Processes vs. Threads</h2>
       <p>
-        Think of an <strong>OS Process</strong> as a locked apartment with its own private memory—if a program inside crashes, the neighbor apartment survives. Think of a <strong>Thread</strong> as a worker <em>inside</em> that apartment sharing the same kitchen table (memory).
+        Think of an <strong>OS Process</strong> as a locked apartment with its own private memory—if a program inside crashes or gets hacked, the neighbor apartment survives untouched. Think of a <strong>Thread</strong> as a worker <em>inside</em> that apartment sharing the same kitchen table (memory)—super fast to pass data between workers, but one bad crash or data race can corrupt the whole apartment.
       </p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Property</th><th>OS Process</th><th>Thread (inside a Process)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Memory</strong></td><td>Completely isolated private RAM</td><td>Shared address space with sibling threads</td></tr>
+            <tr><td><strong>Crash / Security</strong></td><td>Crash kills <em>only</em> this process (sandboxed!)</td><td>Crash takes down the entire parent process</td></tr>
+            <tr><td><strong>How They Talk</strong></td><td><strong>IPC</strong> (Mojo pipes / shared memory buffers)</td><td>Direct pointers, queues, or <code>Atomics</code> locks</td></tr>
+            <tr><td><strong>Startup &amp; RAM Cost</strong></td><td>Heavier (~20–80&nbsp;MB per Chrome tab process)</td><td>Light (~1–2&nbsp;MB stack; fast to spawn)</td></tr>
+          </tbody>
+        </table>
+      </div>
       <p>
-        A modern browser isn't one giant program; it's a <strong>city of cooperating OS processes</strong> talking via fast IPC (Inter-Process Communication) pipes:
+        A modern browser isn't one giant program; it's a <strong>city of cooperating OS processes</strong>. Click any process below—and then click any <strong>individual thread inside it</strong>—to see its exact job, JS-only analogy, what freezes it, and how it talks to its neighbors:
       </p>
     </div>
 
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 1A · Clickable Architecture Map</div>
-          <div class="lab-title">Explore Browser Processes &amp; Tab Threads</div>
+          <div class="lab-kicker">Lab 1A · Clickable Process &amp; Thread Explorer</div>
+          <div class="lab-title">Explore Browser Processes &amp; Every Thread Inside Them</div>
         </div>
-        <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted)">Click any box to inspect</span>
+        <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted)">1. Pick a process → 2. Click a thread</span>
       </div>
       <div class="lab-body">
-        <div id="ba-proc-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:0.65rem;margin-bottom:0.9rem"></div>
-        <div class="lab-stage" style="padding:1rem;color:#ece8df;font-size:0.86rem;line-height:1.6" id="ba-proc-detail"></div>
+        <div id="ba-proc-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:0.55rem;margin-bottom:0.9rem"></div>
+        <div class="lab-stage" style="padding:1.05rem;color:#ece8df;font-size:0.86rem;line-height:1.6" id="ba-proc-detail"></div>
       </div>
     </div>
 
     <div class="prose">
+      <h3 class="sub-heading">How Do Separate Processes Pass Data Without Being Slow? (IPC &amp; Shared Memory)</h3>
+      <p>
+        If the <strong>Renderer</strong> is locked in a sandbox with zero access to Wi-Fi, disk, or the graphics card, how does <code>fetch()</code> or a 120&nbsp;fps animation stay fast?
+      </p>
+      <ul>
+        <li><strong>Control Messages (Mojo IPC):</strong> Tiny typed messages sent over OS pipes—like <em>"Network Process, please GET <code>/api/user</code>"</em> or <em>"Browser Process, show a camera permission popup"</em>. Handled asynchronously on each process's <strong>IO Thread</strong> so nothing stalls waiting for a reply.</li>
+        <li><strong>Bulk Data (Shared Memory Ring Buffers):</strong> Copying an 8&nbsp;MB video frame or 100,000 WebGL draw commands byte-by-byte through a pipe would be way too slow. Instead, both processes map the <em>exact same chunk of physical RAM</em> and just send a tiny pointer offset over Mojo!</li>
+      </ul>
+      <p style="font-size:0.9rem;color:var(--ink-muted)">
+        <strong>Tip:</strong> Want to see these real processes live on your own machine? In Chrome/Edge press <strong><code>Shift + Esc</code></strong> to open the built-in <strong>Browser Task Manager</strong>—you'll literally see the Browser Process, GPU Process, Network Service, Utility Services, and every tab's Renderer PID and RAM!
+      </p>
+
       <h2 class="section-heading">1.2 What Happens in the First Milliseconds of Opening a Page?</h2>
       <ol>
-        <li><strong>URL → Network Process:</strong> You type a URL. The Browser Process hands it to the Network Process to resolve DNS, open a TLS connection, and stream back raw bytes of HTML text.</li>
-        <li><strong>HTML Bytes → DOM Tree (in C++):</strong> Inside your tab's Renderer Process, a parser reads characters like <code>&lt;div&gt;&lt;p&gt;Hi&lt;/p&gt;&lt;/div&gt;</code> and builds a tree of C++ node objects in memory—the <strong>DOM</strong>.</li>
+        <li><strong>URL → Browser UI Thread → Network Process:</strong> You press Enter. The Browser Process validates the URL and sends a Mojo message via its IO Thread to the Network Process to resolve DNS, open a TLS connection, and stream back raw HTML bytes.</li>
+        <li><strong>HTML Bytes → DOM Tree (in C++):</strong> Inside your tab's Renderer Process, the Main Thread parser reads characters like <code>&lt;div&gt;&lt;p&gt;Hi&lt;/p&gt;&lt;/div&gt;</code> and builds a tree of C++ node objects in memory—the <strong>DOM</strong>.</li>
         <li><strong>CSS Bytes → CSSOM Tree:</strong> Simultaneously, CSS rules are parsed into a second lookup structure—the <strong>CSSOM</strong>.</li>
         <li><strong>JS Engine Runs <code>&lt;script&gt;</code>:</strong> When the parser hits a script, V8 compiles and runs your JS on the <strong>Main Thread</strong>. Your JS can read and mutate the DOM tree before it ever hits the screen.</li>
-        <li><strong>Turn Trees into Pixels:</strong> The browser computes styles, box positions, draws vector commands, rasterizes pixel tiles, and sends them to the GPU Process to flip onto your monitor. (We unpack <em>every single micro-step</em> of that in Chapter 03!)</li>
+        <li><strong>Turn Trees into Pixels:</strong> The Main Thread computes styles, box positions, and records vector commands; Raster Worker threads turn tiles into pixels; the GPU Process's Viz thread merges all tabs and flips the final image onto your monitor. (We unpack <em>every single micro-step</em> in Chapter 03!)</li>
       </ol>
 
       <h2 class="section-heading">1.3 What Is a Pixel, a Framebuffer, and VSync?</h2>
@@ -183,17 +208,52 @@ export function render() {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 1A: Multi-Process Architecture Explorer ---
+  // --- Lab 1A: Multi-Process & Thread Deep Explorer ---
   const procs = [
     {
       id: 'browser',
       title: 'Browser Process',
-      tag: '1 per app (UI)',
+      tag: '1 per app (Privileged)',
       color: '#1b4d6b',
       soft: '#e6eff4',
-      body: '<strong>The Boss Process:</strong> Owns the address bar, tabs, bookmarks, back/forward buttons, cookies/permissions UI, and OS window frame. If a tab hangs or runs out of memory, the Browser Process keeps working so you can click the × button to close it!',
-      crash: 'Entire browser closes.',
-      threads: 'UI Thread, IO Thread (IPC hub), Storage/Disk pool',
+      privilege: 'UNSANDBOXED — full OS access (disk, windows, permissions, mic/camera prompts)',
+      ipc: 'Acts as the central switchboard: launches Renderer/GPU/Network processes, validates navigation requests, forwards keyboard/mouse events from the OS straight to the active tab, and brokers sensitive APIs.',
+      body: '<strong>The Boss Process (also called the Chrome/Parent Process):</strong> Owns everything <em>outside</em> the web page rectangle—the window frame, tab strip, address bar (omnibox), back/forward buttons, bookmarks, downloads manager, and permission popups. Because web pages never run JS here, even if 10 tabs hang or leak 4&nbsp;GB of RAM, the Browser Process stays snappy so you can hit the × button!',
+      crash: 'Entire browser window closes immediately (next launch offers "Restore tabs").',
+      threads: [
+        {
+          name: 'UI Thread',
+          role: 'The native desktop GUI event loop',
+          detail: 'Draws the browser chrome (tabs, URL bar, buttons, native menus), receives raw OS mouse/touch/key events, decides which tab owns the event, and sends it onward. Also handles omnibox autocomplete and permission dialogs.',
+          analogy: 'Like the single Main Thread of a desktop app—except it ONLY runs the browser’s own UI, never a website’s JavaScript.',
+          blocks: 'Must NEVER wait on disk reads, network requests, or slow tab JS—blocking it freezes the entire browser window ("Not Responding").',
+          talksTo: 'OS Window Server, IO Thread (via non-blocking queues), GPU Process (for browser toolbar pixels).',
+        },
+        {
+          name: 'IO Thread (IPC Hub)',
+          role: 'Asynchronous Mojo message router',
+          detail: 'Despite the confusing historical name, it does <strong>NOT</strong> read files from disk! Its job is purely routing fast IPC (Mojo) messages between this Browser Process and every Renderer, GPU, Network, and Utility process.',
+          analogy: 'Like a post office sorting desk that grabs every envelope and drops it in the right inbox without ever opening slow parcels itself.',
+          blocks: 'Any synchronous blocking call here delays <em>every tab’s</em> IPC messages simultaneously—so Chromium forbids file/disk I/O on it!',
+          talksTo: 'UI Thread, Network Process, every Renderer’s IO Thread, GPU Process.',
+        },
+        {
+          name: 'ThreadPool / Storage',
+          role: 'Background disk, SQLite & profile workers',
+          detail: 'A pool of OS worker threads that safely reads/writes cookies, browsing history (SQLite), bookmarks, saved passwords, IndexedDB metadata, download files, and Safe Browsing lists without touching the UI or IO threads.',
+          analogy: 'Like firing off an async worker function with <code>await</code> for every slow disk operation so your main UI never stalls.',
+          blocks: 'Slow HDDs, giant SQLite history databases, or antivirus file scanners can delay individual tasks inside the pool—but never the UI Thread.',
+          talksTo: 'UI Thread (posts results back), OS Filesystem.',
+        },
+        {
+          name: 'Broker / Security Gates',
+          role: 'Enforces OS-level permission checks',
+          detail: 'Validates high-risk requests coming from sandboxed tabs: file picker dialogs, USB/Bluetooth/Serial access, clipboard reads, and webcam/mic grants. Even if an attacker compromises a tab, they still have to pass this gate!',
+          analogy: 'Like a backend API auth middleware sitting in front of every privileged OS resource.',
+          blocks: 'Waits asynchronously on human clicks ("Allow / Block") without freezing any running threads.',
+          talksTo: 'UI Thread (shows prompt), OS Permission APIs, Renderer IO Thread.',
+        },
+      ],
     },
     {
       id: 'renderer',
@@ -201,33 +261,200 @@ export function mount(container, cleanup) {
       tag: '1 per site (Sandboxed)',
       color: '#1f6e5c',
       soft: '#e4f1ed',
-      body: '<strong>Where Your Web App Lives:</strong> Runs the HTML/CSS parsers, Blink/Gecko/WebKit layout engine, and V8 JS engine. Heavily sandboxed—cannot touch your filesystem directly! Site Isolation puts cross-site iframes into separate Renderer Processes.',
-      crash: 'Only that tab shows "Aw, Snap!" (other tabs survive).',
-      threads: 'Main Thread (JS + DOM + Layout), Compositor Thread, Raster Worker Pool, Web Workers',
+      privilege: 'HEAVILY SANDBOXED — zero direct OS disk, raw sockets, or GPU driver access',
+      ipc: 'Talks to the outside world exclusively over Mojo IPC to the Browser, Network, and GPU processes. Under <strong>Site Isolation</strong>, even a cross-site <code>&lt;iframe&gt;</code> (e.g. a YouTube embed inside a blog) runs in its own separate Renderer Process!',
+      body: '<strong>Where Your Web App Actually Lives:</strong> Houses the HTML parser, CSS engine, Blink/Gecko/WebKit layout &amp; paint engine, and the V8/SpiderMonkey/JSC JavaScript engine. One runaway <code>while(true){}</code> loop or malicious exploit is trapped inside this apartment—neighbor tabs stay untouched!',
+      crash: 'Only that tab (or iframe) shows "Aw, Snap!" — every other tab keeps running.',
+      threads: [
+        {
+          name: 'Main Thread',
+          role: 'Runs JS + Event Loop + DOM + Layout + Paint',
+          detail: 'The famous single thread inside every tab! Executes your JavaScript (via V8), drains Microtasks/Tasks, runs HTML &amp; CSS parsers, builds the DOM &amp; CSSOM trees, calculates <strong>Style</strong> &amp; <strong>Layout</strong> geometry, and records vector <strong>Display Lists</strong> during Paint.',
+          analogy: 'Literally the single thread where all your JS functions, <code>Promise.then()</code>, <code>click</code> handlers, and <code>rAF</code> callbacks live.',
+          blocks: 'Any slow JS loop, giant JSON parse, forced reflow (reading <code>offsetHeight</code> after writing styles), or GC pause stalls <em>everything</em> on this thread.',
+          talksTo: 'Compositor Thread (commits Display Lists), IO Thread (for network/input), Web Workers (<code>postMessage</code>).',
+        },
+        {
+          name: 'Compositor Thread (cc)',
+          role: 'Independent scrolling, pinch-zoom & CSS animations',
+          detail: 'Keeps its own thread-safe snapshot of the page’s <strong>Transform, Scroll, Clip, and Effect trees</strong> plus finished GPU tiles. When you scroll with a trackpad or run a CSS <code>transform</code> / <code>opacity</code> animation, this thread updates the matrix and draws a new frame <em>even if the Main Thread is 100% frozen!</em>',
+          analogy: 'Imagine a camera operator sliding around over a printed poster—moving the camera takes zero effort from the artist still sketching the next poster.',
+          blocks: 'Non-passive <code>wheel</code>/<code>touchstart</code> listeners (forces it to wait for JS in case you call <code>e.preventDefault()</code>!) or heavy tile uploads.',
+          talksTo: 'Main Thread (receives Commits &amp; triggers <code>BeginMainFrame</code>), Raster Worker Pool, GPU Viz Thread.',
+        },
+        {
+          name: 'Raster Worker Pool',
+          role: 'Turns vector Display Lists into pixel tiles',
+          detail: 'A team of background threads (often 2–8 depending on CPU cores) running <strong>Skia</strong>. Takes tall pages sliced into <code>256×256</code> or <code>512×512</code> tiles, sorts visible tiles first, and converts vector draw commands (<code>drawRect</code>, text glyphs, gradients, blur shadows) into RGBA bitmap textures (or GPU command buffers via Ganesh/Graphite).',
+          analogy: 'Like multiple photo printers simultaneously printing square pieces of a giant wall mural—visible center pieces first.',
+          blocks: 'Heavy CSS filters (<code>blur(40px)</code>), giant unoptimized SVGs, or ultra-fast scrolling faster than workers finish (causes brief white <em>checkerboarding</em>!).',
+          talksTo: 'Compositor Thread (receives tile jobs &amp; reports finished textures), GPU Process (uploads tile textures).',
+        },
+        {
+          name: 'Renderer IO Thread',
+          role: 'Fast inbox between this tab & other processes',
+          detail: 'Receives raw keyboard/touch events from the Browser Process and finished <code>fetch()</code> chunks from the Network Process. Gives priority scroll/touch events straight to the <strong>Compositor Thread</strong> immediately without waiting in line behind heavy JavaScript!',
+          analogy: 'Like a receptionist who routes urgent packages straight to the right desk without waiting for the CEO to finish a meeting.',
+          blocks: 'Kept completely non-blocking—never executes website JavaScript.',
+          talksTo: 'Browser IO Thread, Network Process, Main Thread, Compositor Thread.',
+        },
+        {
+          name: 'Web Workers (Optional)',
+          role: 'Extra JS threads spawned by your app',
+          detail: 'Created when your code calls <code>new Worker(...)</code>. Each gets its own isolated V8 heap, Event Loop, and OS CPU core—with <strong>zero DOM access</strong>. Ideal for heavy parsing, physics, image/video encoding, WASM/Rust crunching, or OPFS SQLite! (Deep dive in Ch 06.)',
+          analogy: 'Hiring a second chef in a separate room who only talks to you by passing notes (<code>postMessage</code>) or writing to a shared whiteboard (<code>SharedArrayBuffer</code>).',
+          blocks: 'Only blocks itself—your Main Thread stays 60–120&nbsp;Hz even if a Worker burns 100% CPU for 5 seconds!',
+          talksTo: 'Main Thread or other Workers via <code>MessagePort</code> / <code>SharedArrayBuffer</code>.',
+        },
+        {
+          name: 'AudioWorklet Thread',
+          role: 'Real-time OS-priority sound synthesis',
+          detail: 'Dedicated high-priority thread woken up by your sound card clock every <strong>128 samples (~2.67&nbsp;ms @ 48&nbsp;kHz)</strong>. Runs custom DSP JavaScript/WASM with strict no-allocation rules so audio never crackles or pops. (Deep dive in Ch 13.)',
+          analogy: 'A drummer locked to a quartz metronome—if they miss even one beat, your ears immediately hear a glitch.',
+          blocks: 'Garbage collection, locks, or heavy math inside <code>process()</code> causes instant audible buffer underruns (pops/clicks).',
+          talksTo: 'Main Thread (parameter messages / <code>AudioParam</code>), Audio Service utility process.',
+        },
+      ],
     },
     {
       id: 'gpu',
       title: 'GPU Process',
-      tag: '1 shared',
+      tag: '1 shared (Driver Sandbox)',
       color: '#b84a27',
       soft: '#f7eae4',
-      body: '<strong>Hardware Pixel Assembler:</strong> Receives finished tile textures and DrawQuads from every tab, plus WebGL/WebGPU commands, and executes real Metal / Direct3D 12 / Vulkan draw calls on your graphics chip.',
-      crash: 'Brief black flash while the browser restarts the GPU Process automatically.',
-      threads: 'Viz Display Compositor, Command Buffer Thread, Driver/Vulkan Queue',
+      privilege: 'SEMI-SANDBOXED — sole process allowed to call OS graphics drivers (Metal / D3D12 / Vulkan)',
+      ipc: 'Receives finished <code>CompositorFrame</code> DrawQuads from <em>every</em> visible tab + Browser UI chrome, plus serialized WebGL/WebGPU commands written into shared-memory ring buffers. Validates every command before touching the real GPU driver!',
+      body: '<strong>The Hardware Pixel Assembler:</strong> Graphics drivers are huge, complex C++ codebases with frequent security bugs. Putting all GPU calls inside <em>one</em> isolated process means (1) a malicious WebGL shader can’t exploit the OS or peek into another tab’s VRAM, and (2) the GPU smoothly blends pixels from 30 tabs, videos, and the browser toolbar into one single monitor frame!',
+      crash: 'Screen flashes black briefly (~0.5–1 s) while the browser automatically restarts the GPU Process and restores textures.',
+      threads: [
+        {
+          name: 'GPU Main / Cmd Buffer',
+          role: 'Translates & executes WebGL/WebGPU/Skia commands',
+          detail: 'Reads batches of graphics commands pushed by Renderer tabs into shared-memory ring buffers, strictly validates sizes/bounds/shaders (preventing out-of-bounds GPU reads), and translates them via <strong>ANGLE / Dawn</strong> into native Metal, Direct3D&nbsp;12, or Vulkan calls.',
+          analogy: 'Like a security-checked compiler/translator sitting between JS draw calls and the actual graphics card silicon.',
+          blocks: 'Giant shader compilations, massive texture uploads, or submitting thousands of tiny WebGL draw calls per frame.',
+          talksTo: 'GPU hardware driver, Viz Display Compositor, Renderer Processes (via shared memory).',
+        },
+        {
+          name: 'Viz Display Compositor',
+          role: 'Merges all tabs + toolbar into 1 screen buffer',
+          detail: 'Runs at the monitor’s VSync heartbeat. Collects DrawQuads from the active tab, cross-site iframes, DevTools panel, picture-in-picture video, and the Browser UI toolbar, composites them into the hidden <strong>Back Buffer</strong>, and schedules the atomic VSync swap!',
+          analogy: 'Like a live TV director switching and layering video feeds from multiple studios onto one broadcast output.',
+          blocks: 'Slow full-screen <code>backdrop-filter: blur()</code> stacks, excessive overlapping compositor layers, or stalled video textures.',
+          talksTo: 'Every tab’s Compositor Thread, Browser UI, OS Display/Swapchain.',
+        },
+        {
+          name: 'Video Decode / Encode',
+          role: 'Hardware H.264 / VP9 / AV1 acceleration',
+          detail: 'Feeds compressed video bytes straight into dedicated silicon chips on your GPU (Apple VideoToolbox, NVIDIA NVDEC, Intel QuickSync, VAAPI). Outputs zero-copy GPU <code>VideoFrame</code> textures directly for WebCodecs &amp; <code>&lt;video&gt;</code> so 4K60 barely touches your CPU! (Ch 14.)',
+          analogy: 'A specialized hardware VCR bolted onto your GPU so the main CPU doesn’t have to do millions of math ops per video frame.',
+          blocks: 'Forgetting to call <code>frame.close()</code> in WebCodecs pins hardware surfaces and stalls the decoder pool!',
+          talksTo: 'Renderer/WebCodecs, Viz Display Compositor (zero-copy texture sharing).',
+        },
+        {
+          name: 'Watchdog Thread',
+          role: 'Kills hung GPU shaders before OS freezes',
+          detail: 'A tiny supervisor thread that pings the GPU Main thread periodically. If an infinite loop inside a WebGL/WebGPU fragment shader locks up the graphics chip for ~10–15 seconds, the Watchdog intentionally crashes the GPU Process so the Browser can reset it cleanly.',
+          analogy: 'Like an automatic circuit breaker that trips one room before your whole house loses power.',
+          blocks: 'Never does heavy work—only monitors heartbeats.',
+          talksTo: 'GPU Main Thread, Browser Process (reports reset/context lost → triggers <code>webglcontextlost</code> event in JS!).',
+        },
+      ],
     },
     {
       id: 'network',
       title: 'Network Process',
-      tag: '1 shared',
+      tag: '1 shared (Socket Sandbox)',
       color: '#9a6510',
       soft: '#f6efe0',
-      body: '<strong>All Bytes On The Wire:</strong> Handles DNS lookups, TCP/QUIC sockets, TLS 1.3 encryption, HTTP/2 & HTTP/3 multiplexing, HTTP caching, CORS checks, and WebSockets—so untrusted JS never holds raw OS sockets!',
-      crash: 'Automatically restarted; active fetches retry or fail.',
-      threads: 'Socket Event Loop, Cache Disk Thread, TLS Crypto Pool',
+      privilege: 'RESTRICTED — owns network sockets & HTTP cache, no tab JS, limited disk access',
+      ipc: 'Renderer tabs have zero access to raw TCP/UDP sockets. Every <code>fetch()</code>, <code>&lt;img&gt;</code>, <code>&lt;script&gt;</code>, WebSocket, and WebTransport request travels via Mojo IPC here first, where cookies, CORS, and HSTS are enforced before bytes ever flow back!',
+      body: '<strong>All Bytes On The Wire:</strong> Centralizing networking in one process lets all tabs reuse pooled HTTP/2 &amp; HTTP/3 connections, share DNS caches, enforce strict browser security headers, and keep TLS private keys &amp; HttpOnly cookies completely out of tab memory (protecting them from Spectre attacks!).',
+      crash: 'Restarts automatically within a second; in-flight fetches fail or retry transparently.',
+      threads: [
+        {
+          name: 'Socket Event Loop',
+          role: 'Non-blocking epoll/kqueue/IOCP multiplexer',
+          detail: 'Handles hundreds of simultaneous TCP and QUIC/UDP sockets on <strong>one super-fast OS thread</strong> using async kernel notifications—zero thread-per-connection overhead! Runs DNS state machines, HTTP/2 &amp; HTTP/3 framing, congestion control, and WebSocket Ping/Pong replies.',
+          analogy: 'Like Node.js’s event loop, tuned in C++ solely to pump network packets at gigabit speeds.',
+          blocks: 'Never touches disk or slow parsing—must return immediately to keep packet ACKs flowing.',
+          talksTo: 'OS Kernel TCP/UDP stack, Disk Cache Thread Pool, Renderer IO Threads.',
+        },
+        {
+          name: 'Disk Cache Thread Pool',
+          role: 'Reads/writes cached assets & HTTP validation',
+          detail: 'Persists images, CSS, JS, fonts, and WASM blobs inside the HTTP disk cache, evaluates <code>Cache-Control</code> / <code>ETag</code> / <code>stale-while-revalidate</code> headers, and evicts old entries asynchronously so live sockets never wait on SSD/HDD latency.',
+          analogy: 'Like a local warehouse clerk checking if an item is already on the shelf before placing a shipping order.',
+          blocks: 'Huge fragmented cache directories or slow spinning drives (only delays that one request, not other sockets!).',
+          talksTo: 'Socket Event Loop, OS Filesystem.',
+        },
+        {
+          name: 'TLS / Crypto Workers',
+          role: 'TLS 1.3 handshakes & certificate verification',
+          detail: 'Performs public-key cryptography and X.509 certificate chain validation (checking expiration, hostname, Certificate Transparency logs) off the hot socket loop so a spike of new HTTPS connections never stalls active video/WebSocket streams.',
+          analogy: 'Like dedicated ID-check desks at an airport so security screening doesn’t block travelers already inside.',
+          blocks: 'Slow OS certificate revocation checks (OCSP/CRL) or hundreds of simultaneous cold TLS handshakes.',
+          talksTo: 'Socket Event Loop, OS Trust Store.',
+        },
+        {
+          name: 'Security & Cookie Gate',
+          role: 'Enforces CORS, CORP, SameSite & HSTS',
+          detail: 'Before forwarding any HTTP response back to a Renderer Process, checks <code>SameSite</code> cookies, <code>Access-Control-Allow-Origin</code> (CORS), <code>Cross-Origin-Resource-Policy</code> (CORP), and <strong>CORB/ORB</strong> (prevents cross-origin secrets from ever entering a tab’s RAM where Spectre could sniff them!).',
+          analogy: 'Like a border customs checkpoint inside the browser itself—unauthorized bytes get stopped before entering the tab apartment.',
+          blocks: 'Fast in-memory rule checks; rarely waits except during async cookie store lookup.',
+          talksTo: 'Browser Process cookie store, Socket Event Loop, Renderer IO Thread.',
+        },
+      ],
+    },
+    {
+      id: 'utility',
+      title: 'Utility Processes',
+      tag: 'Spawned as needed',
+      color: '#7a64a6',
+      soft: '#efeaf6',
+      privilege: 'TIGHTEST SANDBOX — minimal single-purpose throwaway processes',
+      ipc: 'Browser Process spawns these on demand for risky or specialized jobs (audio mixing, parsing untrusted files, extensions, camera capture), communicating strictly over narrow Mojo interfaces.',
+      body: '<strong>Specialized Micro-Services:</strong> Instead of stuffing every risky parser or hardware driver into the privileged Browser Process, modern browsers spin up tiny single-job sandboxed processes. If a weird corrupted PNG or buggy extension crashes, nothing else even blinks!',
+      crash: 'Only that isolated feature restarts (e.g. audio resets briefly, or one extension reloads).',
+      threads: [
+        {
+          name: 'Audio Service',
+          role: 'OS audio hardware mixer',
+          detail: 'Pulls mixed audio streams from all tabs and feeds them into CoreAudio (macOS), WASAPI (Windows), or PipeWire/PulseAudio (Linux) at ultra-low latency with OS real-time thread priority. Also powers acoustic echo cancellation for video calls.',
+          analogy: 'Like a hardware DJ mixing desk combining sound from every tab before sending one signal to your speakers.',
+          blocks: 'System CPU starvation or audio device switches (e.g. unplugging Bluetooth headphones).',
+          talksTo: 'Renderer AudioWorklet Threads, OS Audio Driver.',
+        },
+        {
+          name: 'Data Decoder',
+          role: 'Throwaway sandbox for untrusted bytes',
+          detail: 'Safely parses complex formats like untrusted JSON manifests, XML, ZIP archives, or image headers inside a locked-down process with zero network or file access. If a crafted file hits a memory bug, the sandbox stops it cold.',
+          analogy: 'Opening suspicious mail inside a glass glovebox instead of on your bare desk.',
+          blocks: 'Isolated per parse job—dies right after finishing.',
+          talksTo: 'Browser Process IO Thread (receives raw bytes, returns clean parsed data).',
+        },
+        {
+          name: 'Extension Host',
+          role: 'Runs installed browser extensions',
+          detail: 'Isolates extension background Service Workers and scripts away from your actual web pages so a buggy or compromised ad-blocker cannot crash tabs or corrupt your app’s JS heap.',
+          analogy: 'Putting plugin apps in their own separate guest rooms with keycards limited to their declared permissions.',
+          blocks: 'Heavy content-script injection on every navigation (still touches target tab Main Thread if misused!).',
+          talksTo: 'Browser Process (permissioned APIs), targeted Renderer Tabs.',
+        },
+        {
+          name: 'Video Capture Service',
+          role: 'Camera & screen-share frame broker',
+          detail: 'Reads raw webcam or screen-capture frames from the OS safely, enforces the OS green/red recording privacy light, and shares frames via zero-copy memory to tabs granted <code>getUserMedia()</code> / <code>getDisplayMedia()</code> permission.',
+          analogy: 'A security guard holding the camera lens and handing copies only to approved tabs.',
+          blocks: 'OS camera driver warm-up or slow format conversion.',
+          talksTo: 'OS Camera API, Browser permission UI, Renderer WebRTC/Canvas.',
+        },
+      ],
     },
   ];
 
   let activeProc = 'renderer';
+  let activeThreadIdx = 0;
   const grid = container.querySelector('#ba-proc-grid');
   const detail = container.querySelector('#ba-proc-detail');
 
@@ -235,21 +462,64 @@ export function mount(container, cleanup) {
     grid.innerHTML = procs
       .map((p) => {
         const sel = p.id === activeProc;
-        return `<button type="button" data-proc="${p.id}" style="text-align:left;padding:0.78rem 0.9rem;border-radius:6px;border:2px solid ${sel ? p.color : 'var(--border)'};background:${sel ? p.soft : 'var(--bg-page)'};color:#181715;cursor:pointer">
-          <div style="font-family:var(--font-mono);font-size:0.66rem;color:${p.color};font-weight:700;text-transform:uppercase">${p.tag}</div>
-          <div style="font-family:var(--font-serif);font-size:1.08rem;font-weight:600;margin-top:0.15rem">${p.title}</div>
+        return `<button type="button" data-proc="${p.id}" style="text-align:left;padding:0.72rem 0.85rem;border-radius:6px;border:2px solid ${sel ? p.color : 'var(--border)'};background:${sel ? p.soft : 'var(--bg-page)'};color:${sel ? '#181715' : 'var(--ink-primary)'};cursor:pointer">
+          <div style="font-family:var(--font-mono);font-size:0.62rem;color:${p.color};font-weight:700;text-transform:uppercase">${p.tag}</div>
+          <div style="font-family:var(--font-serif);font-size:1.02rem;font-weight:600;margin-top:0.12rem">${p.title}</div>
+          <div style="font-family:var(--font-mono);font-size:0.65rem;color:${sel ? '#4a463f' : 'var(--ink-muted)'};margin-top:0.18rem">${p.threads.length} key threads</div>
         </button>`;
       })
       .join('');
     grid.querySelectorAll('[data-proc]').forEach((b) => {
-      b.addEventListener('click', () => { activeProc = b.dataset.proc; renderProcs(); });
+      b.addEventListener('click', () => {
+        activeProc = b.dataset.proc;
+        activeThreadIdx = 0;
+        renderProcs();
+      });
     });
+
     const p = procs.find((x) => x.id === activeProc);
-    detail.innerHTML = `<div style="margin-bottom:0.45rem">${p.body}</div>
-      <div style="font-family:var(--font-mono);font-size:0.76rem;color:#9b9589;margin-top:0.65rem">
-        <div><strong style="color:#6eafd2">Key Threads:</strong> ${p.threads}</div>
-        <div style="margin-top:0.2rem"><strong style="color:#e0724c">If it crashes:</strong> ${p.crash}</div>
-      </div>`;
+    if (activeThreadIdx >= p.threads.length) activeThreadIdx = 0;
+    const th = p.threads[activeThreadIdx];
+
+    const threadButtons = p.threads
+      .map((t, i) => {
+        const sel = i === activeThreadIdx;
+        return `<button type="button" data-th="${i}" style="text-align:left;padding:0.42rem 0.7rem;border-radius:5px;border:1px solid ${sel ? '#6eafd2' : '#2f343d'};background:${sel ? 'rgba(110,175,210,0.18)' : '#1a1d22'};color:${sel ? '#f2efe9' : '#b9b3a7'};font-family:var(--font-mono);font-size:0.73rem;font-weight:${sel ? '600' : '400'};cursor:pointer">${t.name}</button>`;
+      })
+      .join('');
+
+    detail.innerHTML = `
+      <div style="margin-bottom:0.55rem">${p.body}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.5rem 1rem;font-family:var(--font-mono);font-size:0.73rem;color:#b9b3a7;padding:0.6rem 0.75rem;background:#1a1d22;border:1px solid #2b2f36;border-radius:6px;margin:0.75rem 0">
+        <div><strong style="color:#52ba9f">Privilege:</strong> ${p.privilege}</div>
+        <div><strong style="color:#e0724c">If it crashes:</strong> ${p.crash}</div>
+      </div>
+      <div style="font-size:0.81rem;color:#b9b3a7;margin-bottom:0.9rem"><strong style="color:#e0b45c">IPC / Communication:</strong> ${p.ipc}</div>
+
+      <div style="border-top:1px solid #2b2f36;padding-top:0.8rem">
+        <div style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#9b9589;margin-bottom:0.48rem">Threads inside ${p.title} — click to inspect:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.75rem">${threadButtons}</div>
+        <div style="padding:0.85rem 0.95rem;background:#16191e;border:1px solid #303640;border-left:3px solid #6eafd2;border-radius:6px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem">
+            <strong style="font-family:var(--font-mono);font-size:0.88rem;color:#6eafd2">${th.name}</strong>
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:#9b9589">${th.role}</span>
+          </div>
+          <div style="font-size:0.84rem;color:#ece8df;margin-bottom:0.55rem">${th.detail}</div>
+          <div style="display:grid;gap:0.32rem;font-size:0.79rem;color:#b9b3a7">
+            <div><strong style="color:#52ba9f">JS-Only Analogy:</strong> ${th.analogy}</div>
+            <div><strong style="color:#e0724c">What Blocks It:</strong> ${th.blocks}</div>
+            <div><strong style="color:#e0b45c">Talks To:</strong> ${th.talksTo}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    detail.querySelectorAll('[data-th]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeThreadIdx = Number(btn.dataset.th);
+        renderProcs();
+      });
+    });
   }
   renderProcs();
 
