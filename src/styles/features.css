@@ -611,3 +611,28 @@ mark.bil-mark.flash {
   background: #333944;
   border-color: #6eafd2;
 }
+
+/* --- Lab 1A Interactive Browser Architecture Map --- */
+.ba-zone {
+  transition: opacity 220ms var(--ease), filter 220ms var(--ease);
+}
+
+.ba-zone.dim {
+  opacity: 0.24;
+}
+
+.ba-zone.active {
+  opacity: 1;
+}
+
+.ba-hl-ring {
+  fill: none;
+  stroke-width: 2.6;
+  rx: 6;
+  animation: baRingPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes baRingPulse {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.45; }
+}

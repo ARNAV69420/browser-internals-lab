@@ -119,7 +119,11 @@ export function render() {
         <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted)">1. Pick a process → 2. Click a thread</span>
       </div>
       <div class="lab-body">
-        <div id="ba-proc-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:0.55rem;margin-bottom:0.9rem"></div>
+        <div id="ba-proc-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:0.55rem;margin-bottom:0.85rem"></div>
+        <div class="lab-stage" style="padding:0.75rem 0.75rem 0.6rem;margin-bottom:0.85rem;background:#0e1116;border-color:#262c36">
+          <div id="ba-browser-map"></div>
+          <div id="ba-map-caption" style="font-family:var(--font-mono);font-size:0.73rem;color:#c9c3b8;margin-top:0.5rem;padding:0.4rem 0.6rem;background:#161a21;border-radius:4px;border:1px solid #262c36"></div>
+        </div>
         <div class="lab-stage" style="padding:1.05rem;color:#ece8df;font-size:0.86rem;line-height:1.6" id="ba-proc-detail"></div>
       </div>
     </div>
@@ -453,10 +457,253 @@ export function mount(container, cleanup) {
     },
   ];
 
+  // Visual browser-window regions highlighted for every process + thread!
+  const THREAD_ZONES = {
+    'UI Thread': { zones: ['chrome-tabs', 'omnibox'], note: 'Highlights the native OS window frame, tab bar, back/forward buttons, address bar, and bookmark controls owned by the Browser UI Thread.' },
+    'IO Thread (IPC Hub)': { zones: ['ipc-bus', 'chrome-tabs', 'page-dom'], note: 'Highlights the Mojo IPC message bus routing events and replies between the Browser chrome and every tab without blocking.' },
+    'ThreadPool / Storage': { zones: ['disk-storage', 'omnibox'], note: 'Highlights persistent disk storage (history, bookmarks, cookies SQLite) feeding omnibox autocomplete off the UI thread.' },
+    'Broker / Security Gates': { zones: ['perm-popup', 'omnibox'], note: 'Highlights the trusted permission popup anchored under the address bar ("Allow camera?") that sandboxed tabs cannot spoof.' },
+    'Main Thread': { zones: ['page-dom', 'iframe-box'], note: 'Highlights the web page viewport where HTML/CSS parsing, DOM/CSSOM trees, V8 JavaScript, Style, Layout, and Paint run.' },
+    'Compositor Thread (cc)': { zones: ['scrollbar', 'page-dom'], note: 'Highlights the scrollbar & viewport layer matrix—scrolling and CSS transform animations keep moving even if JS freezes!' },
+    'Raster Worker Pool': { zones: ['tile-grid'], note: 'Highlights the 256×256 square tile grid overlaid on the page: background Skia workers paint visible tiles into bitmap textures.' },
+    'Renderer IO Thread': { zones: ['ipc-bus', 'scrollbar', 'net-bar'], note: 'Highlights the tab’s fast inbox forwarding scroll/touch events straight to the Compositor and fetch chunks to the Main Thread.' },
+    'Web Workers (Optional)': { zones: ['worker-pill', 'page-dom'], note: 'Highlights the isolated background Worker lane (no DOM access) crunching math/WASM alongside the active page.' },
+    'AudioWorklet Thread': { zones: ['audio-tab', 'audio-dock'], note: 'Highlights the tab speaker badge and real-time DSP pipeline running every 128 samples (2.67 ms @ 48 kHz).' },
+    'GPU Main / Cmd Buffer': { zones: ['gpu-canvas', 'gpu-chip'], note: 'Highlights the WebGL/WebGPU canvas inside the page and the GPU Command Buffer translating calls to Metal / D3D12 / Vulkan.' },
+    'Viz Display Compositor': { zones: ['chrome-tabs', 'page-dom', 'iframe-box', 'gpu-chip'], note: 'Highlights EVERYTHING on screen: Viz merges the toolbar, main tab, and cross-site iframes into one single VSync Back Buffer!' },
+    'Video Decode / Encode': { zones: ['video-card', 'gpu-chip'], note: 'Highlights the video player region and dedicated hardware silicon chip decoding H.264 / AV1 straight into VRAM.' },
+    'Watchdog Thread': { zones: ['gpu-chip', 'gpu-canvas'], note: 'Highlights the GPU chip supervisor monitoring hung shaders so it can safely restart the GPU Process instead of freezing your OS.' },
+    'Socket Event Loop': { zones: ['net-bar', 'net-cloud'], note: 'Highlights the live network rail & remote internet connection multiplexing TCP and HTTP/3 QUIC streams.' },
+    'Disk Cache Thread Pool': { zones: ['disk-storage', 'net-bar'], note: 'Highlights the local HTTP disk cache returning cached JS/CSS/images without stalling live sockets.' },
+    'TLS / Crypto Workers': { zones: ['padlock', 'net-cloud'], note: 'Highlights the HTTPS padlock & certificate/TLS 1.3 handshake verification happening off the hot socket loop.' },
+    'Security & Cookie Gate': { zones: ['padlock', 'iframe-box', 'net-bar'], note: 'Highlights cross-origin CORS/CORP/SameSite filtering protecting main-page RAM from cross-site secrets.' },
+    'Audio Service': { zones: ['audio-tab', 'audio-dock'], note: 'Highlights the sandboxed OS audio mixer combining sound from every tab before sending it to your speakers.' },
+    'Data Decoder': { zones: ['decoder-dock', 'net-bar'], note: 'Highlights the throwaway sandbox safely parsing untrusted JSON, ZIP, and image bytes arriving from the network.' },
+    'Extension Host': { zones: ['ext-icons'], note: 'Highlights installed extension icons isolated away from the web page’s JavaScript heap.' },
+    'Video Capture Service': { zones: ['camera-pill', 'video-card'], note: 'Highlights the active camera privacy indicator and frame capture broker feeding approved video tabs.' },
+  };
+
+  const PROC_COLORS = {
+    browser: '#6eafd2',
+    renderer: '#52ba9f',
+    gpu: '#e0724c',
+    network: '#e0b45c',
+    utility: '#a78bfa',
+  };
+
   let activeProc = 'renderer';
   let activeThreadIdx = 0;
   const grid = container.querySelector('#ba-proc-grid');
+  const mapEl = container.querySelector('#ba-browser-map');
+  const mapCapEl = container.querySelector('#ba-map-caption');
   const detail = container.querySelector('#ba-proc-detail');
+
+  function renderBrowserMap(proc, thread) {
+    const info = THREAD_ZONES[thread.name] || { zones: ['page-dom'], note: '' };
+    const lit = new Set(info.zones);
+    const col = PROC_COLORS[proc.id] || '#6eafd2';
+    const cls = (z) => `ba-zone ${lit.has(z) ? 'active' : 'dim'}`;
+    const ring = (z, x, y, w, h) =>
+      lit.has(z) ? `<rect class="ba-hl-ring" x="${x}" y="${y}" width="${w}" height="${h}" stroke="${col}"/>` : '';
+
+    mapEl.innerHTML = `
+      <svg viewBox="0 0 820 318" width="100%" role="img" aria-label="Interactive browser window diagram highlighting ${thread.name}">
+        <!-- Outer Browser Window Shell -->
+        <rect x="14" y="10" width="792" height="248" rx="10" fill="#171b22" stroke="#303642" stroke-width="1.5"/>
+
+        <!-- Chrome / Tab Bar -->
+        <g class="${cls('chrome-tabs')}">
+          <path d="M14 20 Q14 10 24 10 H796 Q806 10 806 20 V44 H14 Z" fill="#232833"/>
+          <circle cx="34" cy="27" r="5" fill="#e06c75"/>
+          <circle cx="51" cy="27" r="5" fill="#e5c07b"/>
+          <circle cx="68" cy="27" r="5" fill="#52ba9f"/>
+          <!-- Active Tab -->
+          <path d="M90 44 V22 Q90 16 96 16 H274 Q280 16 280 22 V44 Z" fill="#161a21" stroke="#3a4252" stroke-width="1"/>
+          <text x="108" y="34" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="#ece8df" font-weight="600">My App · app.dev</text>
+          <text x="262" y="34" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b9589">×</text>
+          <!-- Second Inactive Tab -->
+          <rect x="288" y="18" width="154" height="24" rx="5" fill="#1c212b" stroke="#2c3340"/>
+          <text x="304" y="34" font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="#9b9589">Docs · other.org</text>
+          <text x="456" y="34" font-family="JetBrains Mono, monospace" font-size="14" fill="#7c8594">+</text>
+          ${ring('chrome-tabs', 15, 11, 790, 34)}
+        </g>
+
+        <!-- Active Tab Speaker Icon (AudioWorklet / Audio Service) -->
+        <g class="${cls('audio-tab')}">
+          <rect x="226" y="21" width="28" height="19" rx="4" fill="#28303e" stroke="#455066"/>
+          <text x="240" y="34" text-anchor="middle" font-size="11" fill="#ece8df">🔊</text>
+          ${ring('audio-tab', 224, 19, 32, 23)}
+        </g>
+
+        <!-- Address Bar / Omnibox -->
+        <g class="${cls('omnibox')}">
+          <rect x="14" y="44" width="792" height="36" fill="#1c212b" stroke="#2b313e" stroke-width="1"/>
+          <text x="28" y="66" font-family="JetBrains Mono, monospace" font-size="13" fill="#9b9589">←  →  ↻</text>
+          <rect x="108" y="50" width="528" height="24" rx="12" fill="#111419" stroke="#353d4c"/>
+          <text x="146" y="66" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#cfd5df">https://app.dev/dashboard</text>
+          <text x="614" y="66" font-size="12" fill="#e0b45c">☆</text>
+          ${ring('omnibox', 18, 46, 622, 32)}
+        </g>
+
+        <!-- HTTPS Padlock (TLS / Security Gate) -->
+        <g class="${cls('padlock')}">
+          <rect x="116" y="53" width="24" height="18" rx="4" fill="#1f312b" stroke="#52ba9f"/>
+          <text x="128" y="66" text-anchor="middle" font-size="10">🔒</text>
+          ${ring('padlock', 114, 51, 28, 22)}
+        </g>
+
+        <!-- Extension Icons (Extension Host) -->
+        <g class="${cls('ext-icons')}">
+          <rect x="646" y="50" width="114" height="24" rx="6" fill="#141820" stroke="#353d4c"/>
+          <text x="660" y="66" font-size="11" fill="#a78bfa">🧩</text>
+          <text x="688" y="66" font-size="11" fill="#6eafd2">🛡</text>
+          <text x="716" y="66" font-size="11" fill="#e0b45c">⚙</text>
+          <text x="742" y="66" font-family="JetBrains Mono, monospace" font-size="9" fill="#9b9589">⋮</text>
+          ${ring('ext-icons', 644, 48, 118, 28)}
+        </g>
+
+        <!-- Camera Recording Pill (Video Capture Service) -->
+        <g class="${cls('camera-pill')}">
+          <rect x="766" y="52" width="32" height="20" rx="10" fill="#3a1f24" stroke="#e06c75"/>
+          <circle cx="777" cy="62" r="4" fill="#e06c75"/>
+          <text x="789" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#ffd2d6">CAM</text>
+          ${ring('camera-pill', 764, 50, 36, 24)}
+        </g>
+
+        <!-- Static Page Viewport Backdrop (prevents dimmed cards from washing out) -->
+        <rect x="18" y="84" width="768" height="170" rx="4" fill="#1d222c"/>
+
+        <!-- Web Page DOM & Layout Region (Main Thread) -->
+        <g class="${cls('page-dom')}">
+          <rect x="30" y="96" width="248" height="124" rx="6" fill="#f3efe6"/>
+          <rect x="40" y="106" width="228" height="22" rx="4" fill="#1b4d6b"/>
+          <text x="50" y="121" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600" fill="#f3efe6">Web Page DOM &amp; Layout</text>
+          <rect x="40" y="135" width="218" height="9" rx="3" fill="#cfc8b8"/>
+          <rect x="40" y="150" width="184" height="8" rx="3" fill="#dcd6c8"/>
+          <rect x="40" y="164" width="206" height="8" rx="3" fill="#dcd6c8"/>
+          <rect x="40" y="180" width="80" height="22" rx="4" fill="#1f6e5c"/>
+          <text x="80" y="195" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9.5" font-weight="600" fill="#fff">Click Me</text>
+          <text x="42" y="213" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#5c564b">HTML → DOM · CSS → Style/Layout</text>
+          ${ring('page-dom', 28, 94, 252, 128)}
+        </g>
+
+        <!-- Embedded Cross-Site Iframe (Site Isolation) -->
+        <g class="${cls('iframe-box')}">
+          <rect x="34" y="228" width="236" height="22" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-width="1.3" stroke-dasharray="4 2"/>
+          <text x="44" y="242" font-family="JetBrains Mono, monospace" font-size="9" fill="#544278" font-weight="600">&lt;iframe src="ads.other.com"&gt; (own proc!)</text>
+          ${ring('iframe-box', 32, 226, 240, 26)}
+        </g>
+
+        <!-- GPU WebGL/WebGPU Canvas Card -->
+        <g class="${cls('gpu-canvas')}">
+          <rect x="292" y="96" width="230" height="148" rx="6" fill="#12161d" stroke="#2c3340"/>
+          <polygon points="407,120 458,196 356,196" fill="none" stroke="#e0724c" stroke-width="2.5"/>
+          <polygon points="407,138 440,188 374,188" fill="rgba(224,114,76,0.28)"/>
+          <text x="407" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e0724c" font-weight="600">WebGL / WebGPU &lt;canvas&gt;</text>
+          <text x="407" y="218" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9b9589">GPU shaders &amp; SDF quads</text>
+          ${ring('gpu-canvas', 290, 94, 234, 152)}
+        </g>
+
+        <!-- Video Player Card (Video Decode / Video Capture) -->
+        <g class="${cls('video-card')}">
+          <rect x="538" y="96" width="228" height="114" rx="6" fill="#19202a" stroke="#303847"/>
+          <circle cx="652" cy="148" r="20" fill="rgba(255,255,255,0.14)" stroke="#ece8df" stroke-width="1.5"/>
+          <polygon points="646,138 664,148 646,158" fill="#ece8df"/>
+          <rect x="552" y="190" width="200" height="5" rx="2.5" fill="#2e3746"/>
+          <rect x="552" y="190" width="112" height="5" rx="2.5" fill="#e0724c"/>
+          <text x="652" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#cfd5df">&lt;video&gt; 4K60 HW Decode</text>
+          ${ring('video-card', 536, 94, 232, 118)}
+        </g>
+
+        <!-- Web Worker Pill (Off-thread JS) -->
+        <g class="${cls('worker-pill')}">
+          <rect x="538" y="218" width="228" height="26" rx="5" fill="#16352e" stroke="#52ba9f"/>
+          <text x="652" y="235" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#a8ebd7" font-weight="600">⚙ new Worker() · No DOM access</text>
+          ${ring('worker-pill', 536, 216, 232, 30)}
+        </g>
+
+        <!-- 256×256 Tile Raster Grid Overlay (Raster Worker Pool) -->
+        <g style="display:${lit.has('tile-grid') ? 'inline' : 'none'}">
+          <path d="M18 140 H786 M18 196 H786 M146 84 V254 M274 84 V254 M402 84 V254 M530 84 V254 M658 84 V254" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 3"/>
+          <rect x="146" y="140" width="128" height="56" fill="rgba(82,186,159,0.28)" stroke="${col}" stroke-width="2"/>
+          <rect x="160" y="156" width="100" height="22" rx="4" fill="rgba(14,17,22,0.85)"/>
+          <text x="210" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#52ba9f">256×256 TILE</text>
+          <rect x="414" y="156" width="104" height="22" rx="4" fill="rgba(14,17,22,0.85)"/>
+          <text x="466" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#f2efe9">SKIA RASTER</text>
+        </g>
+
+        <!-- Permission Popup (Broker / Security Gates) -->
+        <g style="display:${lit.has('perm-popup') ? 'inline' : 'none'}">
+          <rect x="108" y="82" width="218" height="66" rx="7" fill="#1f2530" stroke="#6eafd2" stroke-width="2"/>
+          <text x="122" y="102" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ece8df">app.dev wants to use Camera</text>
+          <rect x="122" y="114" width="60" height="22" rx="4" fill="#2c3340"/>
+          <text x="152" y="129" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9.5" fill="#cfd5df">Block</text>
+          <rect x="190" y="114" width="60" height="22" rx="4" fill="#1b4d6b"/>
+          <text x="220" y="129" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9.5" font-weight="600" fill="#fff">Allow</text>
+        </g>
+
+        <!-- Right Scrollbar (Compositor Thread) -->
+        <g class="${cls('scrollbar')}">
+          <rect x="789" y="85" width="14" height="169" rx="3" fill="#1b2029"/>
+          <rect x="791" y="102" width="10" height="62" rx="5" fill="#52ba9f"/>
+          ${ring('scrollbar', 787, 84, 18, 171)}
+        </g>
+
+        <!-- Bottom Infrastructure Strip (OS / Hardware / Side Processes) -->
+        <g class="${cls('ipc-bus')}">
+          <line x1="280" y1="258" x2="280" y2="274" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>
+          <line x1="410" y1="258" x2="410" y2="274" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>
+          <line x1="540" y1="258" x2="540" y2="274" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>
+          <line x1="120" y1="266" x2="700" y2="266" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 3"/>
+          <rect x="330" y="256" width="160" height="18" rx="9" fill="#1b2633" stroke="${col}"/>
+          <text x="410" y="268" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#f2efe9" font-weight="600">MOJO IPC + SHARED RAM</text>
+        </g>
+
+        <!-- Disk / Storage Dock -->
+        <g class="${cls('disk-storage')}">
+          <rect x="14" y="278" width="148" height="32" rx="6" fill="#18202c" stroke="#394457"/>
+          <text x="88" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e6e2d8">💾 Disk / Cache / SQLite</text>
+          ${ring('disk-storage', 12, 276, 152, 36)}
+        </g>
+
+        <!-- Network Rail & Cloud Dock -->
+        <g class="${cls('net-bar')}">
+          <rect x="172" y="278" width="146" height="32" rx="6" fill="#292114" stroke="#9a6510"/>
+          <text x="245" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f6dfb0">⇄ TCP / HTTP/3 / WS</text>
+          ${ring('net-bar', 170, 276, 150, 36)}
+        </g>
+
+        <g class="${cls('net-cloud')}">
+          <rect x="328" y="278" width="96" height="32" rx="6" fill="#241d11" stroke="#e0b45c"/>
+          <text x="376" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f6dfb0">☁ Internet</text>
+          ${ring('net-cloud', 326, 276, 100, 36)}
+        </g>
+
+        <!-- GPU Hardware Chip Dock -->
+        <g class="${cls('gpu-chip')}">
+          <rect x="434" y="278" width="122" height="32" rx="6" fill="#2b1913" stroke="#e0724c"/>
+          <text x="495" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f8cfc2">▦ GPU Hardware</text>
+          ${ring('gpu-chip', 432, 276, 126, 36)}
+        </g>
+
+        <!-- Audio Output Dock -->
+        <g class="${cls('audio-dock')}">
+          <rect x="566" y="278" width="116" height="32" rx="6" fill="#221c30" stroke="#7a64a6"/>
+          <text x="624" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#dfd5f7">🔊 Speakers</text>
+          ${ring('audio-dock', 564, 276, 120, 36)}
+        </g>
+
+        <!-- Data Decoder Sandbox Dock -->
+        <g class="${cls('decoder-dock')}">
+          <rect x="692" y="278" width="114" height="32" rx="6" fill="#221c30" stroke="#7a64a6"/>
+          <text x="749" y="298" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#dfd5f7">🧪 Decoder Box</text>
+          ${ring('decoder-dock', 690, 276, 118, 36)}
+        </g>
+      </svg>
+    `;
+
+    mapCapEl.innerHTML = `<span style="color:${col};font-weight:700">${proc.title} → ${thread.name}:</span> ${info.note}`;
+  }
 
   function renderProcs() {
     grid.innerHTML = procs
@@ -481,10 +728,12 @@ export function mount(container, cleanup) {
     if (activeThreadIdx >= p.threads.length) activeThreadIdx = 0;
     const th = p.threads[activeThreadIdx];
 
+    renderBrowserMap(p, th);
+
     const threadButtons = p.threads
       .map((t, i) => {
         const sel = i === activeThreadIdx;
-        return `<button type="button" data-th="${i}" style="text-align:left;padding:0.42rem 0.7rem;border-radius:5px;border:1px solid ${sel ? '#6eafd2' : '#2f343d'};background:${sel ? 'rgba(110,175,210,0.18)' : '#1a1d22'};color:${sel ? '#f2efe9' : '#b9b3a7'};font-family:var(--font-mono);font-size:0.73rem;font-weight:${sel ? '600' : '400'};cursor:pointer">${t.name}</button>`;
+        return `<button type="button" data-th="${i}" style="text-align:left;padding:0.42rem 0.7rem;border-radius:5px;border:1px solid ${sel ? PROC_COLORS[p.id] : '#2f343d'};background:${sel ? 'rgba(110,175,210,0.18)' : '#1a1d22'};color:${sel ? '#f2efe9' : '#b9b3a7'};font-family:var(--font-mono);font-size:0.73rem;font-weight:${sel ? '600' : '400'};cursor:pointer">${t.name}</button>`;
       })
       .join('');
 
@@ -497,11 +746,11 @@ export function mount(container, cleanup) {
       <div style="font-size:0.81rem;color:#b9b3a7;margin-bottom:0.9rem"><strong style="color:#e0b45c">IPC / Communication:</strong> ${p.ipc}</div>
 
       <div style="border-top:1px solid #2b2f36;padding-top:0.8rem">
-        <div style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#9b9589;margin-bottom:0.48rem">Threads inside ${p.title} — click to inspect:</div>
+        <div style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#9b9589;margin-bottom:0.48rem">Threads inside ${p.title} — click to inspect &amp; highlight browser above:</div>
         <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.75rem">${threadButtons}</div>
-        <div style="padding:0.85rem 0.95rem;background:#16191e;border:1px solid #303640;border-left:3px solid #6eafd2;border-radius:6px">
+        <div style="padding:0.85rem 0.95rem;background:#16191e;border:1px solid #303640;border-left:3px solid ${PROC_COLORS[p.id]};border-radius:6px">
           <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem">
-            <strong style="font-family:var(--font-mono);font-size:0.88rem;color:#6eafd2">${th.name}</strong>
+            <strong style="font-family:var(--font-mono);font-size:0.88rem;color:${PROC_COLORS[p.id]}">${th.name}</strong>
             <span style="font-family:var(--font-mono);font-size:0.7rem;color:#9b9589">${th.role}</span>
           </div>
           <div style="font-size:0.84rem;color:#ece8df;margin-bottom:0.55rem">${th.detail}</div>
