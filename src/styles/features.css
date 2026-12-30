@@ -736,3 +736,105 @@ mark.bil-mark.flash {
   font-size: 0.82rem;
   color: var(--ink-muted);
 }
+
+/* --- Interactive Frame Pipeline SVG Nodes & Popover (Ch 03) --- */
+.fp-node {
+  cursor: pointer;
+  transition: filter 140ms var(--ease), opacity 140ms var(--ease);
+}
+
+.fp-node rect {
+  transition: stroke-width 140ms var(--ease), filter 140ms var(--ease);
+}
+
+.fp-node:hover rect,
+.fp-node:focus-visible rect,
+.fp-node.active rect {
+  stroke-width: 2.3 !important;
+  filter: drop-shadow(0 2px 6px rgba(24, 23, 21, 0.22));
+}
+
+.fp-node:focus {
+  outline: none;
+}
+
+.fp-popover {
+  --fp-purple: #5e478c;
+  --fp-purple-soft: #efeaf6;
+  position: fixed;
+  z-index: 185;
+  width: min(336px, calc(100vw - 24px));
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  padding: 0.78rem 0.92rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+}
+
+[data-theme="dark"] .fp-popover {
+  --fp-purple: #cbb6f5;
+  --fp-purple-soft: rgba(185, 163, 232, 0.16);
+}
+
+.fp-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.fp-pop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.28rem;
+}
+
+.fp-pop-lane {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.44rem;
+  border-radius: 99px;
+}
+
+.fp-pop-time {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ink-muted);
+}
+
+.fp-pop-title {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 0.32rem;
+}
+
+.fp-pop-body {
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+  margin-bottom: 0.45rem;
+}
+
+.fp-pop-tip {
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: var(--ink-primary);
+  padding: 0.42rem 0.56rem;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  border-left: 2.5px solid var(--accent-blue);
+}
+
+.fp-pop-tip code {
+  font-size: 0.72rem;
+}

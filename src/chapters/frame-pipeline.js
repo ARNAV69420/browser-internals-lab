@@ -145,89 +145,117 @@ export function render() {
 
           <!-- ===== SWIMLANE 1: EVENT LOOP / JS ===== -->
           <!-- Before VSync: Macrotask -> μTask -->
-          <rect x="136" y="42" width="68" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="170" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.6">Macrotask</text>
-          <text x="170" y="71" text-anchor="middle" fill="#4a463f" font-size="7.2">Call Stack</text>
-          <text x="170" y="81" text-anchor="middle" fill="#767066" font-size="6.8">click / timer</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-macro-pre" aria-label="Pre-Frame Macrotask">
+            <rect x="136" y="42" width="68" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+            <text x="170" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.6">Macrotask</text>
+            <text x="170" y="71" text-anchor="middle" fill="#4a463f" font-size="7.2">Call Stack</text>
+            <text x="170" y="81" text-anchor="middle" fill="#767066" font-size="6.8">click / timer</text>
+          </g>
           <line x1="204" y1="64" x2="210" y2="64" stroke="#7a64a6" stroke-width="1.2" marker-end="url(#fp-arr-purple)"/>
 
-          <rect x="212" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
-          <text x="233.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
-          <text x="233.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
-          <text x="233.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-utask-pre" aria-label="Pre-Frame Microtask Drain">
+            <rect x="212" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
+            <text x="233.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
+            <text x="233.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
+            <text x="233.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
+          </g>
           <text x="195" y="102" text-anchor="middle" fill="#9a6510" font-size="7">Before frame</text>
 
           <!-- Inside Input: Call Stack + μTask -->
-          <rect x="270" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
-          <text x="308" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
-          <line x1="278" y1="65" x2="338" y2="65" stroke="#d5cce8"/>
-          <text x="308" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-input-js" aria-label="Input Call Stack and Microtask Drain">
+            <rect x="270" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+            <text x="308" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
+            <line x1="278" y1="65" x2="338" y2="65" stroke="#d5cce8"/>
+            <text x="308" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          </g>
           <line x1="308" y1="86" x2="308" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
           <!-- Inside rAF: Call Stack + μTask -->
-          <rect x="354" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
-          <text x="392" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
-          <line x1="362" y1="65" x2="422" y2="65" stroke="#d5cce8"/>
-          <text x="392" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-raf-js" aria-label="rAF Call Stack and Microtask Drain">
+            <rect x="354" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+            <text x="392" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
+            <line x1="362" y1="65" x2="422" y2="65" stroke="#d5cce8"/>
+            <text x="392" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          </g>
           <line x1="392" y1="86" x2="392" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
           <!-- Inside Observers: Call Stack + μTask -->
-          <rect x="592" y="44" width="84" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
-          <text x="634" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Observer JS</text>
-          <line x1="600" y1="65" x2="668" y2="65" stroke="#d5cce8"/>
-          <text x="634" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-obs-js" aria-label="Observer JS and Microtask Drain">
+            <rect x="592" y="44" width="84" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+            <text x="634" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Observer JS</text>
+            <line x1="600" y1="65" x2="668" y2="65" stroke="#d5cce8"/>
+            <text x="634" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          </g>
           <line x1="634" y1="86" x2="634" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
           <!-- After Commit (free time before VSync N+1): Macrotask -> μTask -> Idle -->
           <path d="M768 145 H776 V64 H780" fill="none" stroke="#9a6510" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#fp-arr-dark)"/>
-          <rect x="782" y="42" width="66" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="815" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.4">Macrotask</text>
-          <text x="815" y="71" text-anchor="middle" fill="#4a463f" font-size="7.1">Call Stack</text>
-          <text x="815" y="81" text-anchor="middle" fill="#767066" font-size="6.7">fetch / timer</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-macro-post" aria-label="Post-Commit Macrotask">
+            <rect x="782" y="42" width="66" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+            <text x="815" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.4">Macrotask</text>
+            <text x="815" y="71" text-anchor="middle" fill="#4a463f" font-size="7.1">Call Stack</text>
+            <text x="815" y="81" text-anchor="middle" fill="#767066" font-size="6.7">fetch / timer</text>
+          </g>
           <line x1="848" y1="64" x2="854" y2="64" stroke="#7a64a6" stroke-width="1.2" marker-end="url(#fp-arr-purple)"/>
 
-          <rect x="856" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
-          <text x="877.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
-          <text x="877.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
-          <text x="877.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-utask-post" aria-label="Post-Commit Microtask Drain">
+            <rect x="856" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
+            <text x="877.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
+            <text x="877.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
+            <text x="877.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
+          </g>
 
-          <rect x="905" y="42" width="51" height="44" rx="4" fill="#ede9df" stroke="#bab2a2"/>
-          <text x="930.5" y="61" text-anchor="middle" fill="#4a463f" font-weight="600" font-size="8">Idle</text>
-          <text x="930.5" y="74" text-anchor="middle" fill="#767066" font-size="7">rIC()</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="el-idle" aria-label="Idle Callback Window">
+            <rect x="905" y="42" width="51" height="44" rx="4" fill="#ede9df" stroke="#bab2a2"/>
+            <text x="930.5" y="61" text-anchor="middle" fill="#4a463f" font-weight="600" font-size="8">Idle</text>
+            <text x="930.5" y="74" text-anchor="middle" fill="#767066" font-size="7">rIC()</text>
+          </g>
           <text x="869" y="102" text-anchor="middle" fill="#1f6e5c" font-size="7">Free time until VSync N+1</text>
 
           <!-- ===== SWIMLANE 2: MAIN THREAD ===== -->
-          <rect x="136" y="128" width="118" height="36" rx="4" fill="#faf7f2" stroke="#d5cfc1" stroke-dasharray="3,2"/>
-          <text x="195" y="144" text-anchor="middle" fill="#767066" font-size="7.6">DOM mutated /</text>
-          <text x="195" y="155" text-anchor="middle" fill="#767066" font-size="7.6">dirty flags set</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-dirty" aria-label="DOM Mutated / Dirty Flags">
+            <rect x="136" y="128" width="118" height="36" rx="4" fill="#faf7f2" stroke="#d5cfc1" stroke-dasharray="3,2"/>
+            <text x="195" y="144" text-anchor="middle" fill="#767066" font-size="7.6">DOM mutated /</text>
+            <text x="195" y="155" text-anchor="middle" fill="#767066" font-size="7.6">dirty flags set</text>
+          </g>
 
-          <rect x="270" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="308" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">1. Input</text>
-          <text x="308" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">coalesced</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-input" aria-label="Stage 1: Input Coalesced">
+            <rect x="270" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="308" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">1. Input</text>
+            <text x="308" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">coalesced</text>
+          </g>
 
           <line x1="346" y1="146" x2="352" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
 
-          <rect x="354" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="392" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">2. rAF</text>
-          <text x="392" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">callbacks</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-raf" aria-label="Stage 2: rAF Callbacks">
+            <rect x="354" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="392" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">2. rAF</text>
+            <text x="392" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">callbacks</text>
+          </g>
 
           <line x1="430" y1="146" x2="436" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
 
-          <rect x="438" y="126" width="70" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="473" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">3. Style</text>
-          <text x="473" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">CSS match</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-style" aria-label="Stage 3: Style Recalculation">
+            <rect x="438" y="126" width="70" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="473" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">3. Style</text>
+            <text x="473" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">CSS match</text>
+          </g>
 
           <line x1="508" y1="146" x2="512" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
 
-          <rect x="514" y="126" width="72" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="550" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">4. Layout</text>
-          <text x="550" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">box tree</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-layout" aria-label="Stage 4: Layout / Reflow">
+            <rect x="514" y="126" width="72" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="550" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">4. Layout</text>
+            <text x="550" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">box tree</text>
+          </g>
 
           <line x1="586" y1="146" x2="590" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
 
-          <rect x="592" y="126" width="84" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="634" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="8.7">5. Observers</text>
-          <text x="634" y="156" text-anchor="middle" fill="#4a463f" font-size="7">Resize / IntObs</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-observers" aria-label="Stage 5: ResizeObserver and IntersectionObserver">
+            <rect x="592" y="126" width="84" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="634" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="8.7">5. Observers</text>
+            <text x="634" y="156" text-anchor="middle" fill="#4a463f" font-size="7">Resize / IntObs</text>
+          </g>
 
           <!-- ResizeObserver re-layout loopback -->
           <path d="M620 166 V178 H550 V168" fill="none" stroke="#b84a27" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#fp-arr-warn)"/>
@@ -235,39 +263,53 @@ export function render() {
 
           <line x1="676" y1="146" x2="680" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
 
-          <rect x="682" y="126" width="86" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="725" y="142" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">6. Paint</text>
-          <text x="725" y="153" text-anchor="middle" fill="#4a463f" font-size="7.1">Display List</text>
-          <text x="725" y="162" text-anchor="middle" fill="#767066" font-size="6.6">+ 4 Prop Trees</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-paint" aria-label="Stage 6: Paint Display List">
+            <rect x="682" y="126" width="86" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+            <text x="725" y="142" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">6. Paint</text>
+            <text x="725" y="153" text-anchor="middle" fill="#4a463f" font-size="7.1">Display List</text>
+            <text x="725" y="162" text-anchor="middle" fill="#767066" font-size="6.6">+ 4 Prop Trees</text>
+          </g>
 
           <!-- Free Main Thread label after commit -->
-          <rect x="782" y="130" width="174" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c" stroke-dasharray="4,2"/>
-          <text x="869" y="149" text-anchor="middle" fill="#1f6e5c" font-size="7.8" font-weight="600">Main Thread FREE for next tasks!</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-free" aria-label="Main Thread Free Window">
+            <rect x="782" y="130" width="174" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c" stroke-dasharray="4,2"/>
+            <text x="869" y="149" text-anchor="middle" fill="#1f6e5c" font-size="7.8" font-weight="600">Main Thread FREE for next tasks!</text>
+          </g>
 
           <!-- Straight Commit arrow Paint -> Tile & Cull -->
           <line x1="725" y1="166" x2="725" y2="202" stroke="#4a463f" stroke-width="1.6" marker-end="url(#fp-arr-dark)"/>
-          <rect x="731" y="176" width="52" height="14" rx="3" fill="#ede9df"/>
-          <text x="757" y="186" text-anchor="middle" fill="#181715" font-size="7.5" font-weight="700">7. Commit</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="mt-commit" aria-label="Stage 7: Commit to Compositor">
+            <rect x="731" y="176" width="52" height="14" rx="3" fill="#ede9df" stroke="#bab2a2" stroke-width="0.8"/>
+            <text x="757" y="186" text-anchor="middle" fill="#181715" font-size="7.5" font-weight="700">7. Commit</text>
+          </g>
 
           <!-- ===== SWIMLANE 3: COMPOSITOR ===== -->
-          <rect x="136" y="206" width="496" height="38" rx="4" fill="#fcf8ef" stroke="#d9c498" stroke-dasharray="4,3"/>
-          <text x="384" y="223" text-anchor="middle" fill="#9a6510" font-weight="600" font-size="8.4">Independent of Main Thread JS: Scroll, pinch-zoom &amp; transform / opacity</text>
-          <text x="384" y="236" text-anchor="middle" fill="#767066" font-size="7.4">(Active Tree displays Frame N−1 tiles even while Main Thread runs Frame N!)</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="comp-indep" aria-label="Independent Compositor Fast Path">
+            <rect x="136" y="206" width="496" height="38" rx="4" fill="#fcf8ef" stroke="#d9c498" stroke-dasharray="4,3"/>
+            <text x="384" y="223" text-anchor="middle" fill="#9a6510" font-weight="600" font-size="8.4">Independent of Main Thread JS: Scroll, pinch-zoom &amp; transform / opacity</text>
+            <text x="384" y="236" text-anchor="middle" fill="#767066" font-size="7.4">(Active Tree displays Frame N−1 tiles even while Main Thread runs Frame N!)</text>
+          </g>
 
-          <rect x="652" y="204" width="126" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="715" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">8a. Tile &amp; Cull</text>
-          <text x="715" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">256×256 · Pending Tree</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="comp-tile" aria-label="Stage 8a: Tile and Cull">
+            <rect x="652" y="204" width="126" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+            <text x="715" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">8a. Tile &amp; Cull</text>
+            <text x="715" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">256×256 · Pending Tree</text>
+          </g>
 
-          <rect x="812" y="204" width="144" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="884" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">9a. Draw Quads</text>
-          <text x="884" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">Active Tree + matrices</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="comp-quads" aria-label="Stage 9a: Draw Quads">
+            <rect x="812" y="204" width="144" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+            <text x="884" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">9a. Draw Quads</text>
+            <text x="884" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">Active Tree + matrices</text>
+          </g>
 
           <!-- ===== SWIMLANE 4: RASTER / TILES ===== -->
           <line x1="715" y1="246" x2="715" y2="274" stroke="#1f6e5c" stroke-width="1.6" marker-end="url(#fp-arr-teal)"/>
 
-          <rect x="642" y="276" width="146" height="36" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
-          <text x="715" y="292" text-anchor="middle" fill="#1f6e5c" font-weight="700" font-size="9">8b. Skia Raster</text>
-          <text x="715" y="304" text-anchor="middle" fill="#4a463f" font-size="7.3">Commands → GPU textures</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="raster-skia" aria-label="Stage 8b: Skia Raster">
+            <rect x="642" y="276" width="146" height="36" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
+            <text x="715" y="292" text-anchor="middle" fill="#1f6e5c" font-weight="700" font-size="9">8b. Skia Raster</text>
+            <text x="715" y="304" text-anchor="middle" fill="#4a463f" font-size="7.3">Commands → GPU textures</text>
+          </g>
 
           <!-- Clean separate arrow from Raster up to Draw Quads left-bottom (no crossing!) -->
           <path d="M788 294 H844 V248" fill="none" stroke="#1f6e5c" stroke-width="1.5" marker-end="url(#fp-arr-teal)"/>
@@ -278,9 +320,11 @@ export function render() {
           <line x1="912" y1="246" x2="912" y2="334" stroke="#b84a27" stroke-width="1.6" marker-end="url(#fp-arr-warn)"/>
           <text x="938" y="294" text-anchor="middle" fill="#b84a27" font-size="7">Mojo / IPC</text>
 
-          <rect x="760" y="336" width="196" height="34" rx="4" fill="#f7eae4" stroke="#b84a27"/>
-          <text x="858" y="351" text-anchor="middle" fill="#b84a27" font-weight="700" font-size="8.8">9b. Viz Composite → Swap</text>
-          <text x="858" y="363" text-anchor="middle" fill="#4a463f" font-size="7.2">Back Buffer → Front Buffer on VSync</text>
+          <g class="fp-node" tabindex="0" role="button" data-fp-node="gpu-viz" aria-label="Stage 9b: Viz Composite and VSync Swap">
+            <rect x="760" y="336" width="196" height="34" rx="4" fill="#f7eae4" stroke="#b84a27"/>
+            <text x="858" y="351" text-anchor="middle" fill="#b84a27" font-weight="700" font-size="8.8">9b. Viz Composite → Swap</text>
+            <text x="858" y="363" text-anchor="middle" fill="#4a463f" font-size="7.2">Back Buffer → Front Buffer on VSync</text>
+          </g>
 
           <!-- Double/Triple buffer hint cleanly right of VSync N line -->
           <rect x="274" y="340" width="470" height="26" rx="4" fill="#faf7f2" stroke="#e2ddd2"/>
@@ -288,11 +332,11 @@ export function render() {
         </g>
       </svg>
       <div class="diagram-caption">
-        <strong>Complete Pipelined Frame:</strong>
+        <strong>Hover or tap any step node above for details!</strong>
         <span style="color:#9a6510">Ochre</span> = Macrotask / Compositor ·
-        <span style="color:#7a64a6">Purple</span> = Microtask checkpoint (drains completely after every Call Stack turn!) ·
+        <span style="color:#7a64a6">Purple</span> = Microtask checkpoint ·
         <span style="color:#1b4d6b">Blue</span> = Main Thread render step ·
-        <span style="color:#1f6e5c">Teal</span> = Raster worker pool ·
+        <span style="color:#1f6e5c">Teal</span> = Raster pool ·
         <span style="color:#b84a27">Vermilion</span> = GPU Process &amp; VSync swap.
       </div>
     </div>
@@ -647,8 +691,366 @@ export function mount(container, cleanup) {
   }
   rafId = requestAnimationFrame(tick);
 
+  /* --- Interactive Frame Pipeline SVG Popover (22 step nodes) --- */
+  const FP_NODE_INFO = {
+    'el-macro-pre': {
+      lane: 'Event Loop · Task Queue',
+      laneBg: 'var(--accent-ochre-soft)',
+      laneFg: 'var(--accent-ochre)',
+      time: 'Before VSync',
+      title: 'Macrotask (Call Stack)',
+      body: 'The browser picks <strong>one</strong> macrotask from the task queue — such as a <code>click</code> handler, <code>setTimeout</code> callback, <code>MessageChannel</code> message, or network response callback — and pushes it onto the JS Call Stack.',
+      tip: 'Only one macrotask runs before the engine checks for μTasks and asks: "Is it time to render a frame?" A 40 ms loop here delays the entire frame.'
+    },
+    'el-utask-pre': {
+      lane: 'Event Loop · μTask Queue',
+      laneBg: 'var(--fp-purple-soft)',
+      laneFg: 'var(--fp-purple)',
+      time: 'Checkpoint',
+      title: 'Microtask Drain (ALL)',
+      body: 'The instant the Call Stack becomes empty, the browser drains <strong>every single queued microtask</strong> — resolved <code>Promise.then()</code> callbacks, <code>await</code> continuations, <code>queueMicrotask()</code>, and <code>MutationObserver</code> records.',
+      tip: 'If a microtask queues another microtask, it also runs right here before painting. An infinite Promise chain permanently starves rendering!'
+    },
+    'el-input-js': {
+      lane: 'Event Loop · Inside Input',
+      laneBg: 'var(--fp-purple-soft)',
+      laneFg: 'var(--fp-purple)',
+      time: 'Per listener',
+      title: 'Input Call Stack → μTask Drain',
+      body: 'Each dispatched input event listener (<code>pointermove</code>, <code>keydown</code>, <code>wheel</code>) runs on the Call Stack, and the microtask queue is completely drained immediately after each callback finishes.',
+      tip: 'That is why an <code>async</code> click handler runs everything up to its first <code>await</code> synchronously, then resolves its continuation before the next listener or rAF.'
+    },
+    'el-raf-js': {
+      lane: 'Event Loop · Inside rAF',
+      laneBg: 'var(--fp-purple-soft)',
+      laneFg: 'var(--fp-purple)',
+      time: 'Per callback',
+      title: 'rAF Call Stack → μTask Drain',
+      body: 'Every <code>requestAnimationFrame</code> callback registered for this frame runs on the Call Stack. As soon as each callback returns, its Promises and queued microtasks drain before the next rAF callback or Style step starts.',
+      tip: 'Calling <code>requestAnimationFrame()</code> from inside a rAF callback schedules it for the <em>next</em> frame (VSync N+1), never the current one.'
+    },
+    'el-obs-js': {
+      lane: 'Event Loop · Observers',
+      laneBg: 'var(--fp-purple-soft)',
+      laneFg: 'var(--fp-purple)',
+      time: 'Per batch',
+      title: 'Observer JS → μTask Drain',
+      body: 'Your <code>ResizeObserver</code> and <code>IntersectionObserver</code> callbacks execute on the Call Stack right after Layout, followed immediately by a full microtask drain so Promises resolve before Paint.',
+      tip: 'Mutating an element\'s size inside <code>ResizeObserver</code> can trigger a re-layout loopback — keep writes minimal to avoid the "loop limit exceeded" error.'
+    },
+    'el-macro-post': {
+      lane: 'Event Loop · Free Window',
+      laneBg: 'var(--accent-ochre-soft)',
+      laneFg: 'var(--accent-ochre)',
+      time: 'Post-Commit',
+      title: 'Macrotask (Fetch / Timer)',
+      body: 'Once the Main Thread finishes Commit and hands the frame to the Compositor, it is free to pull the next macrotask — like a resolved <code>fetch</code> event, WebSocket message, or <code>setTimeout</code> — while Raster &amp; GPU finish Frame N.',
+      tip: 'This overlap is why keeping Main Thread frame work under ~3–4 ms leaves generous headroom for app logic without dropping 120 Hz frames.'
+    },
+    'el-utask-post': {
+      lane: 'Event Loop · μTask Queue',
+      laneBg: 'var(--fp-purple-soft)',
+      laneFg: 'var(--fp-purple)',
+      time: 'Checkpoint',
+      title: 'Post-Commit Microtask Drain',
+      body: 'Just like before the frame, every macrotask in the post-commit window empties its Call Stack into a full microtask drain before the engine chooses the next macrotask or enters idle time.',
+      tip: 'Use <code>queueMicrotask()</code> when you need to run cleanup after the current JS stack unwinds without waiting for a 4 ms timer clamp.'
+    },
+    'el-idle': {
+      lane: 'Event Loop · Idle',
+      laneBg: 'var(--bg-inset)',
+      laneFg: 'var(--ink-primary)',
+      time: 'Remaining ms',
+      title: 'Idle Period · requestIdleCallback',
+      body: 'If no macrotasks or rendering deadlines are waiting before VSync N+1, the browser grants leftover milliseconds to <code>requestIdleCallback(deadline)</code> for low-priority work like telemetry, prefetching, or indexing.',
+      tip: 'Check <code>deadline.timeRemaining()</code> and yield before it hits 0 ms; Safari requires a polyfill or <code>scheduler.postTask()</code> fallback.'
+    },
+    'mt-dirty': {
+      lane: 'Main Thread · Trigger',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: 'Between frames',
+      title: 'DOM Mutated / Dirty Flags',
+      body: 'When JS changes classes, styles, or DOM nodes, the browser does <strong>not</strong> immediately re-layout or repaint. It simply flips internal "needs style / needs layout / needs paint" dirty bits and batches everything for the next VSync.',
+      tip: 'Reading geometry like <code>el.offsetHeight</code> right after writing a style forces the browser to flush those dirty bits early (forced synchronous layout!).'
+    },
+    'mt-input': {
+      lane: 'Main Thread · Stage 1',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: '~0.1–1 ms',
+      title: '1. Input (Coalesced)',
+      body: 'High-frequency input like 125–1000 Hz mouse moves or touch drags are coalesced into a single <code>pointermove</code> event aligned to this frame tick, avoiding wasted callbacks per millisecond.',
+      tip: 'For ultra-smooth drawing or canvas apps, read <code>event.getCoalescedEvents()</code> to recover every raw intermediate pointer sample.'
+    },
+    'mt-raf': {
+      lane: 'Main Thread · Stage 2',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: '~0.2–3 ms',
+      title: '2. requestAnimationFrame',
+      body: 'Runs your animation callbacks right before the browser calculates styles and layout — guaranteed to fire in lockstep with the display refresh rate (8.33 ms at 120 Hz, 16.67 ms at 60 Hz).',
+      tip: 'Always update animations using the passed <code>DOMHighResTimeStamp</code> delta, never assuming a fixed 16.67 ms step!'
+    },
+    'mt-style': {
+      lane: 'Main Thread · Stage 3',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: '~0.2–2 ms',
+      title: '3. Style Recalculation',
+      body: 'Matches CSS selectors (evaluated right-to-left) against dirty DOM nodes, resolves cascade/specificity/<code>var()</code> custom properties, and produces the final <code>ComputedStyle</code> object for each affected element.',
+      tip: 'Broad selectors or mutating a CSS variable on <code>:root</code> marks huge subtrees dirty — scope dynamic variables to the smallest container.'
+    },
+    'mt-layout': {
+      lane: 'Main Thread · Stage 4',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: '~0.3–4 ms',
+      title: '4. Layout / Reflow',
+      body: 'Computes the exact <code>x</code>, <code>y</code>, <code>width</code>, and <code>height</code> of every visible box in the Layout Tree (flex, grid, block flow, line wrapping, text shaping) — skipped completely if only paint or compositor props changed.',
+      tip: 'Add <code>contain: layout paint</code> (or <code>content-visibility: auto</code>) on heavy cards so changes inside don\'t reflow the whole document.'
+    },
+    'mt-observers': {
+      lane: 'Main Thread · Stage 5',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: 'Post-Layout',
+      title: '5. ResizeObserver & IntersectionObserver',
+      body: 'Because Layout just finished, the browser now knows final box sizes and viewport intersections. It fires <code>ResizeObserver</code> first (looping back to Layout if needed for shallower nodes), then <code>IntersectionObserver</code>.',
+      tip: 'Prefer <code>IntersectionObserver</code> over <code>scroll</code> listeners + <code>getBoundingClientRect()</code> for lazy loading and sticky headers.'
+    },
+    'mt-paint': {
+      lane: 'Main Thread · Stage 6',
+      laneBg: 'var(--accent-blue-soft)',
+      laneFg: 'var(--accent-blue)',
+      time: '~0.2–2 ms',
+      title: '6. Paint (Display List + Prop Trees)',
+      body: 'Does <strong>not</strong> draw pixels yet! It records vector draw commands ("fill rect", "draw text", "clip rounded box") into a Display List plus 4 Property Trees: Transform, Clip, Effect, and Scroll.',
+      tip: 'Animating <code>transform</code> or <code>opacity</code> skips Paint completely when a layer is promoted to the Compositor.'
+    },
+    'mt-free': {
+      lane: 'Main Thread · Idle Gap',
+      laneBg: 'var(--accent-teal-soft)',
+      laneFg: 'var(--accent-teal)',
+      time: 'Until VSync N+1',
+      title: 'Main Thread Is Free!',
+      body: 'Because Commit already handed an immutable snapshot of the Display List and Property Trees to the Compositor thread, the Main Thread does <strong>not</strong> wait around for rasterization or GPU presentation.',
+      tip: 'It immediately moves back up to the Event Loop lane to handle new clicks, timers, or idle callbacks while Raster &amp; GPU finish Frame N.'
+    },
+    'mt-commit': {
+      lane: 'Main Thread → Compositor',
+      laneBg: 'var(--bg-inset)',
+      laneFg: 'var(--ink-primary)',
+      time: 'Sync barrier',
+      title: '7. Commit',
+      body: 'Briefly pauses the Compositor thread to atomically swap pointers, handing over the fresh Display List and updated Property Trees into the Compositor\'s <strong>Pending Tree</strong>.',
+      tip: 'Even a super complex page stays responsive as long as Commit itself is tiny — Blink keeps it brief by sending diffs rather than full copies.'
+    },
+    'comp-indep': {
+      lane: 'Compositor Thread · Fast Path',
+      laneBg: 'var(--accent-ochre-soft)',
+      laneFg: 'var(--accent-ochre)',
+      time: 'Always 120 Hz',
+      title: 'Independent Scroll & Compositor Animations',
+      body: 'Because the Compositor thread keeps its own copy of the <strong>Active Tree</strong> and already-rastered tiles, it can smoothly scroll, pinch-zoom, and animate <code>transform</code> / <code>opacity</code> even when Main Thread JS is completely frozen!',
+      tip: 'Adding a non-passive <code>wheel</code> or <code>touchstart</code> listener forces the Compositor to wait for Main Thread JS before scrolling — use <code>{ passive: true }</code>.'
+    },
+    'comp-tile': {
+      lane: 'Compositor Thread · Stage 8a',
+      laneBg: 'var(--accent-ochre-soft)',
+      laneFg: 'var(--accent-ochre)',
+      time: 'Pending Tree',
+      title: '8a. Tile & Cull (256×256)',
+      body: 'Slices each composited layer in the Pending Tree into small tiles (typically <code>256×256</code> px), culls anything far outside the viewport, and prioritizes visible tiles first — dispatching jobs to the Raster worker pool.',
+      tip: 'Tiling means scrolling down a 50,000 px article only ever rasterizes the handful of tiles entering the screen, not the whole page.'
+    },
+    'comp-quads': {
+      lane: 'Compositor Thread · Stage 9a',
+      laneBg: 'var(--accent-ochre-soft)',
+      laneFg: 'var(--accent-ochre)',
+      time: 'Active Tree',
+      title: '9a. Generate Draw Quads',
+      body: 'Once visible tiles finish rastering, Pending Tree promotes to Active Tree. The Compositor emits a lightweight list of textured <strong>Draw Quads</strong> (position, UV rect, transform matrix, opacity, clip) and sends them to the GPU Process via Mojo IPC.',
+      tip: 'Updating a CSS <code>transform</code> only changes a 4×4 matrix on a Draw Quad — zero re-rasterization!'
+    },
+    'raster-skia': {
+      lane: 'Raster Pool · Stage 8b',
+      laneBg: 'var(--accent-teal-soft)',
+      laneFg: 'var(--accent-teal)',
+      time: 'Parallel threads',
+      title: '8b. Skia Rasterization',
+      body: 'Translates the Display List vector commands into actual pixel bitmaps/textures using <strong>Skia</strong> (often GPU-accelerated via Ganesh/Graphite into shared VRAM textures), decoding images off the Main Thread in parallel.',
+      tip: 'Heavy <code>filter: blur()</code>, huge <code>box-shadow</code>s, or many overlapping layers multiply raster cost and VRAM usage.'
+    },
+    'gpu-viz': {
+      lane: 'GPU Process · Stage 9b',
+      laneBg: 'var(--accent-vermilion-soft)',
+      laneFg: 'var(--accent-vermilion)',
+      time: 'VSync Swap',
+      title: '9b. Viz Composite → Buffer Swap',
+      body: 'The shared GPU Process (Chromium\'s <strong>Viz</strong>) combines Draw Quads from the browser UI, every visible tab, iframes, and hardware video overlays into the <strong>Back Buffer</strong> via Metal / D3D12 / Vulkan, then atomically flips it to the Front Buffer at VSync.',
+      tip: 'Atomic buffer swapping prevents screen tearing. Missing the VSync deadline causes the monitor to keep displaying the previous frame — that is jank.'
+    }
+  };
+
+  const pop = document.createElement('div');
+  pop.className = 'fp-popover';
+  pop.setAttribute('role', 'tooltip');
+  pop.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(pop);
+
+  const fpNodes = Array.from(container.querySelectorAll('.fp-node[data-fp-node]'));
+  let activeNode = null;
+  let pinnedNode = null;
+  let hideTimer = null;
+
+  function clearHideTimer() {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  }
+
+  function positionPopover(node) {
+    const r = node.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      hidePopover(true);
+      return;
+    }
+    const popW = pop.offsetWidth || 320;
+    const popH = pop.offsetHeight || 150;
+    const margin = 12;
+    let left = r.left + r.width / 2 - popW / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin));
+
+    let top = r.top - popH - 10;
+    if (top < margin) {
+      top = r.bottom + 10;
+    }
+    top = Math.max(margin, Math.min(top, window.innerHeight - popH - margin));
+
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+  }
+
+  function showPopover(node) {
+    const key = node.getAttribute('data-fp-node');
+    const info = FP_NODE_INFO[key];
+    if (!info) return;
+    clearHideTimer();
+
+    if (activeNode && activeNode !== node) {
+      activeNode.classList.remove('active');
+    }
+    activeNode = node;
+    activeNode.classList.add('active');
+
+    pop.innerHTML = `
+      <div class="fp-pop-top">
+        <span class="fp-pop-lane" style="background:${info.laneBg};color:${info.laneFg}">${info.lane}</span>
+        <span class="fp-pop-time">${info.time}</span>
+      </div>
+      <div class="fp-pop-title">${info.title}</div>
+      <div class="fp-pop-body">${info.body}</div>
+      <div class="fp-pop-tip">${info.tip}</div>
+    `;
+    pop.classList.add('open');
+    pop.setAttribute('aria-hidden', 'false');
+    positionPopover(node);
+  }
+
+  function hidePopover(force = false) {
+    clearHideTimer();
+    if (!force && pinnedNode) return;
+    if (activeNode) {
+      activeNode.classList.remove('active');
+      activeNode = null;
+    }
+    if (force) pinnedNode = null;
+    pop.classList.remove('open');
+    pop.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleHide() {
+    clearHideTimer();
+    if (pinnedNode) return;
+    hideTimer = setTimeout(() => hidePopover(false), 120);
+  }
+
+  fpNodes.forEach((node) => {
+    node.addEventListener('mouseenter', () => {
+      if (!pinnedNode) showPopover(node);
+    });
+    node.addEventListener('mouseleave', () => {
+      if (!pinnedNode) scheduleHide();
+    });
+    node.addEventListener('focus', () => {
+      showPopover(node);
+    });
+    node.addEventListener('blur', () => {
+      if (pinnedNode !== node) scheduleHide();
+    });
+    node.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (pinnedNode === node) {
+        hidePopover(true);
+      } else {
+        pinnedNode = node;
+        showPopover(node);
+      }
+    });
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (pinnedNode === node) {
+          hidePopover(true);
+        } else {
+          pinnedNode = node;
+          showPopover(node);
+        }
+      }
+    });
+  });
+
+  pop.addEventListener('mouseenter', clearHideTimer);
+  pop.addEventListener('mouseleave', () => {
+    if (!pinnedNode) scheduleHide();
+  });
+
+  const onDocClick = (e) => {
+    if (!pop.contains(e.target) && !e.target.closest?.('.fp-node[data-fp-node]')) {
+      hidePopover(true);
+    }
+  };
+  const onDocKey = (e) => {
+    if (e.key === 'Escape') hidePopover(true);
+  };
+  const onWinScroll = () => {
+    if (!activeNode) return;
+    if (pinnedNode) {
+      positionPopover(activeNode);
+    } else {
+      hidePopover(false);
+    }
+  };
+  const onWinResize = () => {
+    if (activeNode) positionPopover(activeNode);
+  };
+
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('keydown', onDocKey);
+  window.addEventListener('scroll', onWinScroll, { passive: true });
+  window.addEventListener('resize', onWinResize, { passive: true });
+
   cleanup.add(() => {
     alive = false;
     cancelAnimationFrame(rafId);
+    clearHideTimer();
+    document.removeEventListener('click', onDocClick);
+    document.removeEventListener('keydown', onDocKey);
+    window.removeEventListener('scroll', onWinScroll);
+    window.removeEventListener('resize', onWinResize);
+    pop.remove();
   });
 }
