@@ -38,10 +38,10 @@ export const CHAPTER_METAS = [
     "id": "domcss",
     "num": "04",
     "title": "DOM, CSS Layout & Compositor",
-    "subtitle": "Right-to-left selectors, LayoutNG, stacking contexts & tiles",
-    "readTime": "17 min",
-    "cardDesc": "Trace how HTML & CSS become pixels inside Blink/Gecko/WebKit: tokenization, Bloom-filtered right-to-left selector matching, BFC/IFC/Flexbox layout, stacking contexts, and tiled layer compositing.",
-    "labsCount": "2 Interactive Labs"
+    "subtitle": "HTML tokenization, CSSOM, Bloom filters, LayoutNG, stacking & tiles",
+    "readTime": "28 min",
+    "cardDesc": "Deep dive into Blink, Gecko, and WebKit: streaming HTML5 tokenization, preload scanning, CSS cascade & @layer, Counting Bloom filters, LayoutNG fragment trees, margin collapse, 7-step paint order, stacking contexts, and GPU layer explosion.",
+    "labsCount": "4 Interactive Labs"
   },
   {
     "id": "jsengine",

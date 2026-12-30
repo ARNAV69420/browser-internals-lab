@@ -53,6 +53,7 @@ const LAB_REAL_OVERRIDES = {
   'Lab 2A': 'sim', 'Lab 2B': 'real',
   'Lab 3A': 'sim', 'Lab 3B': 'real',
   'Lab 4A': 'sim', 'Lab 4B': 'real',
+  'Lab 04A': 'sim', 'Lab 04B': 'sim', 'Lab 04C': 'real', 'Lab 04D': 'real',
   'Lab 5A': 'sim', 'Lab 5B': 'real',
   'Lab 6A': 'real', 'Lab 6B': 'real', 'Lab 6C': 'sim',
   'Lab 7A': 'real', 'Lab 7B': 'real', 'Lab 7C': 'sim',
