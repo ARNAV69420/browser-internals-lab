@@ -96,91 +96,219 @@ export function render() {
       </ul>
     </div>
 
-    <div class="diagram-card">
-      <svg viewBox="0 0 840 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Multi-thread browser frame pipeline diagram">
+    <div class="diagram-card" style="overflow-x:auto">
+      <svg viewBox="0 0 1000 392" style="min-width:740px;width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Complete browser Event Loop and multi-thread rendering frame pipeline diagram">
+        <defs>
+          <marker id="fp-arr-dark" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#4a463f"/></marker>
+          <marker id="fp-arr-purple" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto"><polygon points="0 0, 6 2.5, 0 5" fill="#7a64a6"/></marker>
+          <marker id="fp-arr-teal" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#1f6e5c"/></marker>
+          <marker id="fp-arr-warn" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#b84a27"/></marker>
+          <marker id="fp-arr-blue" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto"><polygon points="0 0, 6 2.5, 0 5" fill="#1b4d6b"/></marker>
+        </defs>
         <g font-family="JetBrains Mono, monospace" font-size="10">
-          <text x="12" y="42" fill="#1b4d6b" font-weight="600">MAIN THREAD</text>
-          <text x="12" y="55" fill="#767066" font-size="8.5">(JS + DOM + Layout)</text>
-          <line x1="12" y1="74" x2="828" y2="74" stroke="#e2ddd2"/>
+          <!-- Vertical lane label divider -->
+          <line x1="128" y1="22" x2="128" y2="380" stroke="#e2ddd2"/>
 
-          <text x="12" y="106" fill="#9a6510" font-weight="600">COMPOSITOR</text>
-          <text x="12" y="119" fill="#767066" font-size="8.5">(Scroll + Layers)</text>
-          <line x1="12" y1="138" x2="828" y2="138" stroke="#e2ddd2"/>
+          <!-- Swimlane labels & dividers -->
+          <text x="12" y="54" fill="#7a64a6" font-weight="700" font-size="9.5">EVENT LOOP / JS</text>
+          <text x="12" y="67" fill="#767066" font-size="8">Stack · μTask · Task</text>
+          <text x="12" y="79" fill="#767066" font-size="7.5">(wraps every frame)</text>
+          <line x1="12" y1="112" x2="988" y2="112" stroke="#e2ddd2"/>
 
-          <text x="12" y="168" fill="#1f6e5c" font-weight="600">RASTER / TILES</text>
-          <text x="12" y="181" fill="#767066" font-size="8.5">(Worker Pool)</text>
-          <line x1="12" y1="198" x2="828" y2="198" stroke="#e2ddd2"/>
+          <text x="12" y="146" fill="#1b4d6b" font-weight="700" font-size="9.5">MAIN THREAD</text>
+          <text x="12" y="159" fill="#767066" font-size="8">DOM · Style · Layout</text>
+          <text x="12" y="171" fill="#767066" font-size="7.5">Paint (Display List)</text>
+          <line x1="12" y1="190" x2="988" y2="190" stroke="#e2ddd2"/>
 
-          <text x="12" y="224" fill="#b84a27" font-weight="600">GPU PROCESS</text>
+          <text x="12" y="220" fill="#9a6510" font-weight="700" font-size="9.5">COMPOSITOR</text>
+          <text x="12" y="233" fill="#767066" font-size="8">Scroll · Layers · Tiles</text>
+          <line x1="12" y1="262" x2="988" y2="262" stroke="#e2ddd2"/>
 
-          <line x1="150" y1="12" x2="150" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
-          <text x="150" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N (0 ms)</text>
-          <line x1="812" y1="12" x2="812" y2="236" stroke="#b84a27" stroke-dasharray="3,3" stroke-opacity="0.5"/>
-          <text x="772" y="10" text-anchor="middle" fill="#b84a27" font-size="8.5">VSync N+1 (8.3 / 16.7 ms)</text>
+          <text x="12" y="292" fill="#1f6e5c" font-weight="700" font-size="9.5">RASTER / TILES</text>
+          <text x="12" y="305" fill="#767066" font-size="8">Skia Worker Pool</text>
+          <line x1="12" y1="324" x2="988" y2="324" stroke="#e2ddd2"/>
 
-          <rect x="158" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="192" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Input</text>
-          <text x="192" y="54" text-anchor="middle" fill="#4a463f" font-size="8">coalesced</text>
+          <text x="12" y="354" fill="#b84a27" font-weight="700" font-size="9.5">GPU PROCESS</text>
+          <text x="12" y="367" fill="#767066" font-size="8">Viz · Back Buffer</text>
 
-          <rect x="232" y="26" width="68" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="266" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">rAF</text>
-          <text x="266" y="54" text-anchor="middle" fill="#4a463f" font-size="8">callbacks</text>
+          <!-- VSync ticks -->
+          <line x1="262" y1="20" x2="262" y2="380" stroke="#b84a27" stroke-width="1.3" stroke-dasharray="4,3" stroke-opacity="0.65"/>
+          <rect x="210" y="4" width="104" height="16" rx="3" fill="#f7eae4"/>
+          <text x="262" y="15" text-anchor="middle" fill="#b84a27" font-size="8.5" font-weight="700">VSync N (0 ms)</text>
 
-          <rect x="306" y="26" width="76" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="344" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Style</text>
-          <text x="344" y="54" text-anchor="middle" fill="#4a463f" font-size="8">CSS match</text>
+          <line x1="964" y1="20" x2="964" y2="380" stroke="#b84a27" stroke-width="1.3" stroke-dasharray="4,3" stroke-opacity="0.65"/>
+          <rect x="860" y="4" width="130" height="16" rx="3" fill="#f7eae4"/>
+          <text x="925" y="15" text-anchor="middle" fill="#b84a27" font-size="8.2" font-weight="700">VSync N+1 (8.3 / 16.7 ms)</text>
 
-          <rect x="388" y="26" width="78" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="427" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Layout</text>
-          <text x="427" y="54" text-anchor="middle" fill="#4a463f" font-size="8">box tree</text>
+          <!-- Top Event Loop rule banner -->
+          <text x="612" y="31" text-anchor="middle" fill="#767066" font-size="7.8">Call Stack empties → ALWAYS drain ALL μTasks (Promises / await) before moving on!</text>
 
-          <rect x="472" y="26" width="90" height="36" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
-          <text x="517" y="42" text-anchor="middle" fill="#1b4d6b" font-weight="600">Paint</text>
-          <text x="517" y="54" text-anchor="middle" fill="#4a463f" font-size="8">display list</text>
+          <!-- ===== SWIMLANE 1: EVENT LOOP / JS ===== -->
+          <!-- Before VSync: Macrotask -> μTask -->
+          <rect x="136" y="42" width="68" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="170" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.6">Macrotask</text>
+          <text x="170" y="71" text-anchor="middle" fill="#4a463f" font-size="7.2">Call Stack</text>
+          <text x="170" y="81" text-anchor="middle" fill="#767066" font-size="6.8">click / timer</text>
+          <line x1="204" y1="64" x2="210" y2="64" stroke="#7a64a6" stroke-width="1.2" marker-end="url(#fp-arr-purple)"/>
 
-          <path d="M562 44 H582 V104 H588" fill="none" stroke="#4a463f" stroke-width="1.5"/>
-          <polygon points="586,100 594,104 586,108" fill="#4a463f"/>
-          <text x="576" y="88" text-anchor="middle" fill="#4a463f" font-size="8">Commit</text>
+          <rect x="212" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
+          <text x="233.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
+          <text x="233.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
+          <text x="233.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
+          <text x="195" y="102" text-anchor="middle" fill="#9a6510" font-size="7">Before frame</text>
 
-          <rect x="596" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="642" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Tile &amp; Cull</text>
-          <text x="642" y="116" text-anchor="middle" fill="#4a463f" font-size="8">256×256 tiles</text>
+          <!-- Inside Input: Call Stack + μTask -->
+          <rect x="270" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+          <text x="308" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
+          <line x1="278" y1="65" x2="338" y2="65" stroke="#d5cce8"/>
+          <text x="308" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <line x1="308" y1="86" x2="308" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
-          <rect x="708" y="88" width="92" height="36" rx="4" fill="#f6efe0" stroke="#9a6510"/>
-          <text x="754" y="104" text-anchor="middle" fill="#9a6510" font-weight="600">Draw Quads</text>
-          <text x="754" y="116" text-anchor="middle" fill="#4a463f" font-size="8">active tree</text>
+          <!-- Inside rAF: Call Stack + μTask -->
+          <rect x="354" y="44" width="76" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+          <text x="392" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Call Stack</text>
+          <line x1="362" y1="65" x2="422" y2="65" stroke="#d5cce8"/>
+          <text x="392" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <line x1="392" y1="86" x2="392" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
-          <path d="M642 124 V148" stroke="#1f6e5c" stroke-width="1.5"/>
-          <polygon points="638,146 642,153 646,146" fill="#1f6e5c"/>
+          <!-- Inside Observers: Call Stack + μTask -->
+          <rect x="592" y="44" width="84" height="42" rx="4" fill="#efeaf6" stroke="#7a64a6" stroke-dasharray="3,2"/>
+          <text x="634" y="59" text-anchor="middle" fill="#181715" font-size="7.6" font-weight="600">Observer JS</text>
+          <line x1="600" y1="65" x2="668" y2="65" stroke="#d5cce8"/>
+          <text x="634" y="77" text-anchor="middle" fill="#5e478c" font-size="7.4" font-weight="700">→ μTask drain</text>
+          <line x1="634" y1="86" x2="634" y2="124" stroke="#7a64a6" stroke-width="1" stroke-dasharray="2,2"/>
 
-          <rect x="578" y="154" width="128" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
-          <text x="642" y="174" text-anchor="middle" fill="#1f6e5c" font-weight="600">Skia → GPU Textures</text>
+          <!-- After Commit (free time before VSync N+1): Macrotask -> μTask -> Idle -->
+          <path d="M768 145 H776 V64 H780" fill="none" stroke="#9a6510" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#fp-arr-dark)"/>
+          <rect x="782" y="42" width="66" height="44" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="815" y="59" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="8.4">Macrotask</text>
+          <text x="815" y="71" text-anchor="middle" fill="#4a463f" font-size="7.1">Call Stack</text>
+          <text x="815" y="81" text-anchor="middle" fill="#767066" font-size="6.7">fetch / timer</text>
+          <line x1="848" y1="64" x2="854" y2="64" stroke="#7a64a6" stroke-width="1.2" marker-end="url(#fp-arr-purple)"/>
 
-          <path d="M706 170 H754 V127" fill="none" stroke="#1f6e5c" stroke-width="1.4"/>
-          <polygon points="750,129 754,123 758,129" fill="#1f6e5c"/>
+          <rect x="856" y="42" width="43" height="44" rx="4" fill="#efeaf6" stroke="#7a64a6"/>
+          <text x="877.5" y="57" text-anchor="middle" fill="#5e478c" font-weight="700" font-size="8.2">μTask</text>
+          <text x="877.5" y="70" text-anchor="middle" fill="#5e478c" font-size="6.8">drain</text>
+          <text x="877.5" y="81" text-anchor="middle" fill="#767066" font-size="6.5">ALL</text>
 
-          <path d="M754 124 V206" stroke="#b84a27" stroke-width="1.5"/>
-          <polygon points="750,204 754,210 758,204" fill="#b84a27"/>
+          <rect x="905" y="42" width="51" height="44" rx="4" fill="#ede9df" stroke="#bab2a2"/>
+          <text x="930.5" y="61" text-anchor="middle" fill="#4a463f" font-weight="600" font-size="8">Idle</text>
+          <text x="930.5" y="74" text-anchor="middle" fill="#767066" font-size="7">rIC()</text>
+          <text x="869" y="102" text-anchor="middle" fill="#1f6e5c" font-size="7">Free time until VSync N+1</text>
 
-          <rect x="652" y="210" width="152" height="24" rx="4" fill="#f7eae4" stroke="#b84a27"/>
-          <text x="728" y="226" text-anchor="middle" fill="#b84a27" font-weight="600">Composite → Swap Buffer</text>
+          <!-- ===== SWIMLANE 2: MAIN THREAD ===== -->
+          <rect x="136" y="128" width="118" height="36" rx="4" fill="#faf7f2" stroke="#d5cfc1" stroke-dasharray="3,2"/>
+          <text x="195" y="144" text-anchor="middle" fill="#767066" font-size="7.6">DOM mutated /</text>
+          <text x="195" y="155" text-anchor="middle" fill="#767066" font-size="7.6">dirty flags set</text>
+
+          <rect x="270" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="308" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">1. Input</text>
+          <text x="308" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">coalesced</text>
+
+          <line x1="346" y1="146" x2="352" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
+
+          <rect x="354" y="126" width="76" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="392" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.5">2. rAF</text>
+          <text x="392" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">callbacks</text>
+
+          <line x1="430" y1="146" x2="436" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
+
+          <rect x="438" y="126" width="70" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="473" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">3. Style</text>
+          <text x="473" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">CSS match</text>
+
+          <line x1="508" y1="146" x2="512" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
+
+          <rect x="514" y="126" width="72" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="550" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">4. Layout</text>
+          <text x="550" y="156" text-anchor="middle" fill="#4a463f" font-size="7.5">box tree</text>
+
+          <line x1="586" y1="146" x2="590" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
+
+          <rect x="592" y="126" width="84" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="634" y="143" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="8.7">5. Observers</text>
+          <text x="634" y="156" text-anchor="middle" fill="#4a463f" font-size="7">Resize / IntObs</text>
+
+          <!-- ResizeObserver re-layout loopback -->
+          <path d="M620 166 V178 H550 V168" fill="none" stroke="#b84a27" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#fp-arr-warn)"/>
+          <text x="585" y="186" text-anchor="middle" fill="#b84a27" font-size="6.8">re-layout if ResizeObs resizes</text>
+
+          <line x1="676" y1="146" x2="680" y2="146" stroke="#1b4d6b" stroke-width="1.2" marker-end="url(#fp-arr-blue)"/>
+
+          <rect x="682" y="126" width="86" height="40" rx="4" fill="#e6eff4" stroke="#1b4d6b"/>
+          <text x="725" y="142" text-anchor="middle" fill="#1b4d6b" font-weight="700" font-size="9.2">6. Paint</text>
+          <text x="725" y="153" text-anchor="middle" fill="#4a463f" font-size="7.1">Display List</text>
+          <text x="725" y="162" text-anchor="middle" fill="#767066" font-size="6.6">+ 4 Prop Trees</text>
+
+          <!-- Free Main Thread label after commit -->
+          <rect x="782" y="130" width="174" height="32" rx="4" fill="#e4f1ed" stroke="#1f6e5c" stroke-dasharray="4,2"/>
+          <text x="869" y="149" text-anchor="middle" fill="#1f6e5c" font-size="7.8" font-weight="600">Main Thread FREE for next tasks!</text>
+
+          <!-- Straight Commit arrow Paint -> Tile & Cull -->
+          <line x1="725" y1="166" x2="725" y2="202" stroke="#4a463f" stroke-width="1.6" marker-end="url(#fp-arr-dark)"/>
+          <rect x="731" y="176" width="52" height="14" rx="3" fill="#ede9df"/>
+          <text x="757" y="186" text-anchor="middle" fill="#181715" font-size="7.5" font-weight="700">7. Commit</text>
+
+          <!-- ===== SWIMLANE 3: COMPOSITOR ===== -->
+          <rect x="136" y="206" width="496" height="38" rx="4" fill="#fcf8ef" stroke="#d9c498" stroke-dasharray="4,3"/>
+          <text x="384" y="223" text-anchor="middle" fill="#9a6510" font-weight="600" font-size="8.4">Independent of Main Thread JS: Scroll, pinch-zoom &amp; transform / opacity</text>
+          <text x="384" y="236" text-anchor="middle" fill="#767066" font-size="7.4">(Active Tree displays Frame N−1 tiles even while Main Thread runs Frame N!)</text>
+
+          <rect x="652" y="204" width="126" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="715" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">8a. Tile &amp; Cull</text>
+          <text x="715" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">256×256 · Pending Tree</text>
+
+          <rect x="812" y="204" width="144" height="42" rx="4" fill="#f6efe0" stroke="#9a6510"/>
+          <text x="884" y="222" text-anchor="middle" fill="#9a6510" font-weight="700" font-size="9.2">9a. Draw Quads</text>
+          <text x="884" y="235" text-anchor="middle" fill="#4a463f" font-size="7.5">Active Tree + matrices</text>
+
+          <!-- ===== SWIMLANE 4: RASTER / TILES ===== -->
+          <line x1="715" y1="246" x2="715" y2="274" stroke="#1f6e5c" stroke-width="1.6" marker-end="url(#fp-arr-teal)"/>
+
+          <rect x="642" y="276" width="146" height="36" rx="4" fill="#e4f1ed" stroke="#1f6e5c"/>
+          <text x="715" y="292" text-anchor="middle" fill="#1f6e5c" font-weight="700" font-size="9">8b. Skia Raster</text>
+          <text x="715" y="304" text-anchor="middle" fill="#4a463f" font-size="7.3">Commands → GPU textures</text>
+
+          <!-- Clean separate arrow from Raster up to Draw Quads left-bottom (no crossing!) -->
+          <path d="M788 294 H844 V248" fill="none" stroke="#1f6e5c" stroke-width="1.5" marker-end="url(#fp-arr-teal)"/>
+          <text x="818" y="306" text-anchor="middle" fill="#1f6e5c" font-size="7">ready tiles</text>
+
+          <!-- ===== SWIMLANE 5: GPU PROCESS ===== -->
+          <!-- Separate vertical arrow from Draw Quads right side down to GPU -->
+          <line x1="912" y1="246" x2="912" y2="334" stroke="#b84a27" stroke-width="1.6" marker-end="url(#fp-arr-warn)"/>
+          <text x="938" y="294" text-anchor="middle" fill="#b84a27" font-size="7">Mojo / IPC</text>
+
+          <rect x="760" y="336" width="196" height="34" rx="4" fill="#f7eae4" stroke="#b84a27"/>
+          <text x="858" y="351" text-anchor="middle" fill="#b84a27" font-weight="700" font-size="8.8">9b. Viz Composite → Swap</text>
+          <text x="858" y="363" text-anchor="middle" fill="#4a463f" font-size="7.2">Back Buffer → Front Buffer on VSync</text>
+
+          <!-- Double/Triple buffer hint cleanly right of VSync N line -->
+          <rect x="274" y="340" width="470" height="26" rx="4" fill="#faf7f2" stroke="#e2ddd2"/>
+          <text x="509" y="356" text-anchor="middle" fill="#767066" font-size="7.9">Metal / D3D12 / Vulkan merges toolbar + all tabs + video textures → atomic VSync flip (zero tearing!)</text>
         </g>
       </svg>
-      <div class="diagram-caption">Pipelined rendering: the Compositor &amp; GPU process draw Frame N−1 onto your screen while the Main Thread already computes Frame N!</div>
+      <div class="diagram-caption">
+        <strong>Complete Pipelined Frame:</strong>
+        <span style="color:#9a6510">Ochre</span> = Macrotask / Compositor ·
+        <span style="color:#7a64a6">Purple</span> = Microtask checkpoint (drains completely after every Call Stack turn!) ·
+        <span style="color:#1b4d6b">Blue</span> = Main Thread render step ·
+        <span style="color:#1f6e5c">Teal</span> = Raster worker pool ·
+        <span style="color:#b84a27">Vermilion</span> = GPU Process &amp; VSync swap.
+      </div>
     </div>
 
     <div class="prose">
       <h2 class="section-heading">3.1 All 9 Stages Explained from First Principles</h2>
       <ol>
-        <li><strong>VSync &amp; <code>BeginMainFrame</code>:</strong> Monitor emits VSync every 16.67&nbsp;ms (60&nbsp;Hz) or 8.33&nbsp;ms (120&nbsp;Hz). Miss the deadline and the screen repeats the old buffer—that visible stutter is <em>jank</em>.</li>
-        <li><strong>Input Coalescing:</strong> 240–1000&nbsp;Hz mice &amp; styluses get bundled into one callback per frame before <code>rAF</code> (drawing apps can read raw sub-frame points via <code>event.getCoalescedEvents()</code>).</li>
-        <li><strong>Exact Spec Order:</strong> <em>Input → <code>rAF</code> → Style &amp; Layout → <code>ResizeObserver</code> (may re-run Layout!) → <code>IntersectionObserver</code> → Paint</em>.</li>
+        <li><strong>VSync &amp; <code>BeginMainFrame</code>:</strong> Before VSync, the Event Loop finishes whatever <strong>Macrotask</strong> (click, timer, network response) is running on the Call Stack and drains <em>every</em> queued <strong>Microtask</strong>. Then the monitor emits VSync every 16.67&nbsp;ms (60&nbsp;Hz) or 8.33&nbsp;ms (120&nbsp;Hz). Miss the deadline and the screen repeats the old buffer—that visible stutter is <em>jank</em>.</li>
+        <li><strong>Input Coalescing (+ μTask Drain):</strong> 240–1000&nbsp;Hz mice &amp; styluses get bundled into one callback per frame before <code>rAF</code> (drawing apps can read raw sub-frame points via <code>event.getCoalescedEvents()</code>). When each callback finishes on the Call Stack, the browser drains all queued Microtasks right away!</li>
+        <li><strong>Exact Spec Order (+ μTask Checkpoints):</strong> <em>Input → μTasks → <code>rAF</code> → μTasks → Style &amp; Layout → <code>ResizeObserver</code> (+ μTasks; may re-run Layout if a size changed!) → <code>IntersectionObserver</code> (+ μTasks) → Paint</em>. Notice: a <code>Promise.then()</code> scheduled inside <code>rAF</code> still runs <strong>before</strong> pixels are laid out!</li>
         <li><strong>Style Recalculation:</strong> Matches CSS selectors right-to-left (deep dive in Ch 04!) and resolves relative units (<code>em</code>, <code>%</code>, CSS vars) into a concrete <code>ComputedStyle</code> object per element.</li>
         <li><strong>Layout (Reflow):</strong> Calculates exact <code>x, y, width, height</code> rectangles and line wraps. Excludes <code>display: none</code>; includes <code>::before</code>/<code>::after</code>!</li>
         <li><strong>Pre-Paint &amp; Paint (Display Lists, <em>Not</em> Pixels!):</strong> Produces <strong>4 Property Trees</strong> (<em>Transform, Clip, Effect, Scroll</em>) plus a lightweight vector command log (<code>drawRect</code>, <code>drawTextRun</code>, <code>clipRRect</code>). Zero pixel math happens here!</li>
-        <li><strong>Commit (Main → Compositor):</strong> Atomically hands a frozen snapshot of Display Lists and Property Trees to the Compositor Thread, freeing the Main Thread for the next frame.</li>
-        <li><strong>Tiling &amp; Rasterization:</strong> Slices tall layers into <strong>256×256 or 512×512 square tiles</strong>, sorts visible tiles first, and sends them to Skia worker threads (CPU or GPU Ganesh/Graphite) to turn vector commands into RGBA bitmaps.</li>
-        <li><strong>Draw Quads &amp; GPU Swap:</strong> Emits flat <code>DrawQuad</code> structs referencing tile textures + matrices. The GPU Process draws them into the hidden Back Buffer and swaps cleanly on VSync.</li>
+        <li><strong>Commit (Main → Compositor):</strong> Atomically hands a frozen snapshot of Display Lists and Property Trees to the Compositor Thread, immediately freeing the Main Thread to run waiting <strong>Macrotasks</strong> (<code>fetch</code>, <code>setTimeout</code>) and <code>requestIdleCallback()</code> until VSync N+1!</li>
+        <li><strong>Tiling &amp; Rasterization:</strong> Slices tall layers into <strong>256×256 or 512×512 square tiles</strong> on the Pending Tree, sorts visible tiles first, and sends them to Skia worker threads (CPU or GPU Ganesh/Graphite) to turn vector commands into RGBA bitmaps.</li>
+        <li><strong>Draw Quads &amp; GPU Swap:</strong> Emits flat <code>DrawQuad</code> structs referencing ready tile textures + matrices. The GPU Process (Viz) merges them into the hidden Back Buffer and flips cleanly on VSync.</li>
       </ol>
     </div>
 
