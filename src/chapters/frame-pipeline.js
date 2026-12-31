@@ -354,6 +354,95 @@ export function render() {
         <li><strong>Tiling &amp; Rasterization:</strong> Slices tall layers into <strong>256×256 or 512×512 square tiles</strong> on the Pending Tree, sorts visible tiles first, and sends them to Skia worker threads (CPU or GPU Ganesh/Graphite) to turn vector commands into RGBA bitmaps.</li>
         <li><strong>Draw Quads &amp; GPU Swap:</strong> Emits flat <code>DrawQuad</code> structs referencing ready tile textures + matrices. The GPU Process (Viz) merges them into the hidden Back Buffer and flips cleanly on VSync.</li>
       </ol>
+
+      <h3 class="sub-heading">Exact Handoff Contract: What Each Stage Produces — And Who Receives It</h3>
+      <p>
+        Earlier, the diagram showed <em>when</em> each stage runs, not the exact data packet crossing every arrow. Here is the real producer → artifact → consumer chain:
+      </p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>What It Hands Over (Artifact)</th>
+              <th>To Whom (Next Consumer)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Pre-Frame Macrotask &amp; μTask</strong></td>
+              <td>Updated JS state + mutated DOM nodes + internal <strong>dirty flags</strong> (<code>needsStyle</code>, <code>needsLayout</code>, <code>needsPaint</code>)</td>
+              <td><strong>VSync / Rendering Pipeline</strong> (it does <em>not</em> repaint inline!)</td>
+            </tr>
+            <tr>
+              <td><strong>1. Input Coalescing</strong><br><span style="font-size:0.72rem;color:var(--ink-muted)">Compositor → Main Thread</span></td>
+              <td>One merged <code>PointerEvent</code> (latest <code>clientX/Y</code>) with all raw sub-frame points tucked inside <code>e.getCoalescedEvents()</code></td>
+              <td><strong>Your JS event listener</strong> on the Main Thread Call Stack (then μTasks drain, then Stage 2)</td>
+            </tr>
+            <tr>
+              <td><strong>2. <code>rAF</code> Callbacks</strong></td>
+              <td>Animation DOM/CSS/Canvas mutations for this exact VSync timestamp + dirty flags</td>
+              <td><strong>Stage 3 (Style)</strong> on the Main Thread (after μTasks drain)</td>
+            </tr>
+            <tr>
+              <td><strong>3. Style Recalculation</strong></td>
+              <td>Resolved <code>ComputedStyle</code> object per dirty DOM node (winning CSS rules, vars, pixel values)</td>
+              <td><strong>Stage 4 (Layout)</strong> &amp; <strong>Stage 6 (Paint)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>4. Layout (Reflow)</strong></td>
+              <td>Layout Box / <code>PhysicalFragment</code> tree with exact <code>x, y, width, height</code>, baselines &amp; line wraps</td>
+              <td><strong>Stage 5 (Observers)</strong> &amp; <strong>Stage 6 (Paint)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>5. Observers</strong><br><span style="font-size:0.72rem;color:var(--ink-muted)">Resize / Intersection</span></td>
+              <td><code>ResizeObserverEntry[]</code> / <code>IntersectionObserverEntry[]</code> geometry snapshots delivered to your JS</td>
+              <td><strong>Stage 4</strong> (re-layout loopback if a callback resized a shallower box) or <strong>Stage 6 (Paint)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>6. Pre-Paint &amp; Paint</strong></td>
+              <td>Vector <strong>Display List</strong> (<code>drawRect</code>, <code>drawTextBlob</code>, <code>clipRRect</code>) + <strong>4 Property Trees</strong> (Transform, Clip, Effect, Scroll)</td>
+              <td><strong>Stage 7 (Commit)</strong> — still zero pixels drawn!</td>
+            </tr>
+            <tr>
+              <td><strong>7. Commit</strong></td>
+              <td>Atomic pointer swap of the frozen Display List + Property Trees snapshot into the Compositor's <strong>Pending Tree</strong></td>
+              <td><strong>Compositor Thread (Stage 8a)</strong> — simultaneously freeing Main Thread JS!</td>
+            </tr>
+            <tr>
+              <td><strong>8a. Tile &amp; Cull</strong></td>
+              <td>Prioritized raster jobs for visible <strong>256×256 / 512×512 tiles</strong> (plus a small scroll margin buffer)</td>
+              <td><strong>Raster Worker Pool (Stage 8b)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>8b. Skia Raster</strong></td>
+              <td>Rasterized RGBA bitmap pixels / <strong>shared VRAM textures</strong> (plus decoded images)</td>
+              <td><strong>Compositor Thread (Stage 9a)</strong> — Pending Tree promotes to Active Tree</td>
+            </tr>
+            <tr>
+              <td><strong>9a. Draw Quads</strong></td>
+              <td>Flat list of <code>DrawQuad</code> structs (layer rect, UV coords, 4×4 transform matrix, opacity, clip, texture ID) via <strong>Mojo IPC</strong></td>
+              <td><strong>GPU Process / Viz (Stage 9b)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>9b. Viz Composite → Swap</strong></td>
+              <td>Final merged frame written into the GPU <strong>Back Buffer</strong> (browser chrome + tabs + video overlays)</td>
+              <td><strong>Display Controller / Monitor</strong> (flipped to Front Buffer on VSync — zero tearing!)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-heading">Wait — Why Is There a Macrotask at the End? (And What If It Mutates the DOM?)</h3>
+      <p>
+        The diagram only draws <em>one</em> frame slice (<code>VSync N → VSync N+1</code>), so it looks like "Macrotask" sits at the end. In reality, the <strong>Event Loop never stops</strong>—the moment <code>7. Commit</code> finishes, the Main Thread is free again while the Compositor, Raster pool, and GPU finish drawing Frame&nbsp;N. So it immediately loops back to pull the next waiting macrotask (<code>fetch</code> completion, WebSocket message, <code>setTimeout</code>, or another click).
+      </p>
+      <ul>
+        <li><strong>If that post-commit Macrotask queues another Macrotask</strong> (e.g. <code>setTimeout(fn, 0)</code>): it goes to the back of the Task Queue. If milliseconds remain before <code>VSync N+1</code>, it runs in this same gap; otherwise it waits until <em>after</em> Frame&nbsp;N+1 commits.</li>
+        <li><strong>If it resolves a Promise / queues a Microtask:</strong> it drains <strong>immediately</strong> in the purple <code>μTask</code> box right after that Macrotask's Call Stack empties—<em>before</em> the next Macrotask, before <code>Idle</code>, and before <code>VSync N+1</code> begins!</li>
+        <li><strong>If it mutates the DOM</strong> (e.g. <code>el.classList.add('open')</code>): it does <strong>not</strong> repaint right away! It simply sets dirty flags for the <em>next</em> frame (<code>VSync N+1</code>)—looping right back to the left side of the diagram (<code>DOM mutated / dirty flags set</code>). Only reading layout geometry like <code>offsetHeight</code> forces an immediate mid-gap layout flush.</li>
+        <li><strong>What does Input Coalescing hand over?</strong> A gaming mouse or stylus fires 240–1000 raw OS events per second (4–12 points inside a single 8.33&nbsp;ms frame). Rather than running your JS handler 12 times when the monitor can only display 1 picture, the Compositor keeps the latest point as one <code>pointermove</code> event, packs the intermediate points inside <code>event.getCoalescedEvents()</code>, and hands that single merged event to your JS listener at Stage 1. Discrete clicks (<code>pointerdown</code>, <code>pointerup</code>, <code>keydown</code>) are <em>never</em> dropped or merged together.</li>
+      </ul>
     </div>
 
     <div class="lab">
@@ -744,8 +833,8 @@ export function mount(container, cleanup) {
       laneFg: 'var(--accent-ochre)',
       time: 'Post-Commit',
       title: 'Macrotask (Fetch / Timer)',
-      body: 'Once the Main Thread finishes Commit and hands the frame to the Compositor, it is free to pull the next macrotask — like a resolved <code>fetch</code> event, WebSocket message, or <code>setTimeout</code> — while Raster &amp; GPU finish Frame N.',
-      tip: 'This overlap is why keeping Main Thread frame work under ~3–4 ms leaves generous headroom for app logic without dropping 120 Hz frames.'
+      body: 'The Event Loop never stops! Right after <code>7. Commit</code> frees the Main Thread, it grabs the next queued macrotask (<code>fetch</code>, WebSocket, timer) while Raster &amp; GPU finish Frame N. If this JS mutates the DOM, it just flips dirty flags for <strong>VSync N+1</strong>; if it queues another macrotask, that goes to the back of the Task Queue.',
+      tip: 'Any Promise resolved here drains immediately in the adjacent μTask box — BEFORE the next macrotask, Idle callback, or VSync N+1!'
     },
     'el-utask-post': {
       lane: 'Event Loop · μTask Queue',
@@ -753,8 +842,8 @@ export function mount(container, cleanup) {
       laneFg: 'var(--fp-purple)',
       time: 'Checkpoint',
       title: 'Post-Commit Microtask Drain',
-      body: 'Just like before the frame, every macrotask in the post-commit window empties its Call Stack into a full microtask drain before the engine chooses the next macrotask or enters idle time.',
-      tip: 'Use <code>queueMicrotask()</code> when you need to run cleanup after the current JS stack unwinds without waiting for a 4 ms timer clamp.'
+      body: 'Hands every resolved <code>Promise.then()</code>, <code>await</code> continuation, and <code>queueMicrotask()</code> to the Call Stack until the queue is 100% empty — before pulling another macrotask, running <code>rIC()</code>, or starting VSync N+1.',
+      tip: 'DOM mutations inside a microtask also just set dirty flags for VSync N+1 (unless you read geometry like <code>offsetHeight</code>).'
     },
     'el-idle': {
       lane: 'Event Loop · Idle',
@@ -780,8 +869,8 @@ export function mount(container, cleanup) {
       laneFg: 'var(--accent-blue)',
       time: '~0.1–1 ms',
       title: '1. Input (Coalesced)',
-      body: 'High-frequency input like 125–1000 Hz mouse moves or touch drags are coalesced into a single <code>pointermove</code> event aligned to this frame tick, avoiding wasted callbacks per millisecond.',
-      tip: 'For ultra-smooth drawing or canvas apps, read <code>event.getCoalescedEvents()</code> to recover every raw intermediate pointer sample.'
+      body: 'High-frequency move events (240–1000 Hz mouse/stylus/touch) are merged by the Compositor into <strong>one</strong> <code>PointerEvent</code> with the latest coordinates and handed to your JS listener here — discrete clicks (<code>pointerdown</code>/<code>click</code>) stay separate.',
+      tip: 'All raw intermediate points are still handed over inside <code>event.getCoalescedEvents()</code> for smooth canvas/drawing apps!'
     },
     'mt-raf': {
       lane: 'Main Thread · Stage 2',
