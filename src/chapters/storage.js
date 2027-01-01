@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'storage',
-  num: '16',
+  num: '17',
   title: 'Browser Storage & OPFS',
   subtitle: 'Cookies, Web Storage, Cache API, IndexedDB & OPFS',
   cardDesc: 'Master every storage engine inside the browser—from Cookies and localStorage traps to transactional IndexedDB, Cache API, and near-native OPFS for SQLite-Wasm.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 16</span>
+      <span>Chapter 17</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">17 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">16.0 Starting from Basics: Origins, Quotas &amp; Eviction</h2>
+      <h2 class="section-heading first">17.0 Starting from Basics: Origins, Quotas &amp; Eviction</h2>
       <p>
         Every piece of browser storage is strictly partitioned by <strong>Origin</strong> = <code>(scheme, host, port)</code>. For example, <code>https://app.example.com</code> and <code>https://api.example.com</code> cannot read each other's <code>localStorage</code> or <code>IndexedDB</code>. (Cookies are the lone historical exception, allowing cross-subdomain scoping via the <code>Domain</code> attribute.)
       </p>
@@ -43,7 +43,7 @@ export function render() {
         Instead of granting infinite disk space, browsers enforce <strong>dynamic quotas</strong>—typically <strong>10% to 80% of free disk space</strong> depending on the engine (Chrome/Edge allow up to ~60% per origin; Safari is stricter, especially for sites not visited in 7 days). By default, storage is <strong>Best-Effort</strong>: if the user's phone runs low on disk, the browser can silently evict an entire origin's data on an LRU (least-recently-used) basis unless you request persistence via <code>navigator.storage.persist()</code>.
       </p>
 
-      <h2 class="section-heading">16.1 The Complete Browser Storage Comparison Matrix</h2>
+      <h2 class="section-heading">17.1 The Complete Browser Storage Comparison Matrix</h2>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -113,7 +113,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 16A · Live Browser Storage Inspector</div>
+          <div class="lab-kicker">Lab 17A · Live Browser Storage Inspector</div>
           <div class="lab-title">Real Quota Telemetry &amp; Read/Write Benchmark</div>
         </div>
         <select class="lab-select" id="st-engine-select">
@@ -166,7 +166,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">16.2 Cookies &amp; Web Storage (<code>localStorage</code> / <code>sessionStorage</code>)</h2>
+      <h2 class="section-heading">17.2 Cookies &amp; Web Storage (<code>localStorage</code> / <code>sessionStorage</code>)</h2>
       <p>
         <strong>Cookies</strong> exist to attach small authentication/session tokens onto every HTTP request automatically. That power comes with strict security flags you must get right:
       </p>
@@ -180,7 +180,7 @@ export function render() {
         <strong>The Hidden Cost of <code>localStorage</code>:</strong> Because <code>localStorage</code> is <em>synchronous</em> and stores UTF-16 strings only, calling <code>localStorage.getItem()</code> on a 3&nbsp;MiB cached JSON blob literally blocks the UI thread while reading disk, converting UTF-16 characters, and running <code>JSON.parse()</code>. Keep <code>localStorage</code> strictly for tiny preferences (theme, sidebar state, progress flags)—just like this Handbook does!
       </p>
 
-      <h2 class="section-heading">16.3 IndexedDB Internals: Stores, Indexes &amp; Transaction Traps</h2>
+      <h2 class="section-heading">17.3 IndexedDB Internals: Stores, Indexes &amp; Transaction Traps</h2>
       <p>
         <strong>IndexedDB</strong> is a full asynchronous, transactional NoSQL database (backed by LevelDB in Chromium and SQLite in Firefox/Safari) capable of storing gigabytes of nested JavaScript objects, <code>ArrayBuffer</code>s, <code>Blob</code>s, and <code>ImageBitmap</code>s directly via Structured Clone—plus fast secondary <strong>indexes</strong> and <code>IDBKeyRange</code> queries!
       </p>
@@ -217,7 +217,7 @@ async function putNote(db, note) {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">16.4 Cache API &amp; OPFS (Near-Native Files + SQLite-Wasm)</h2>
+      <h2 class="section-heading">17.4 Cache API &amp; OPFS (Near-Native Files + SQLite-Wasm)</h2>
       <p>
         <strong>Cache API</strong> maps HTTP <code>Request</code> objects straight to <code>Response</code> objects (headers + streaming bodies)—perfect for offline PWAs caching HTML, JS, CSS, fonts, and compiled <code>.wasm</code> modules inside a Service Worker.
       </p>
@@ -247,7 +247,7 @@ access.close(); // release exclusive lock when done`,
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 16B · Interactive Architecture Picker</div>
+          <div class="lab-kicker">Lab 17B · Interactive Architecture Picker</div>
           <div class="lab-title">Pick the Right Browser Storage Engine</div>
         </div>
       </div>
@@ -298,7 +298,7 @@ if (!isPersistent) {
     )}
 
     <div class="prose">
-      <h2 class="section-heading">16.5 Engine Internals: LevelDB/SQLite, Partitioning, BFCache &amp; OPFS VFS</h2>
+      <h2 class="section-heading">17.5 Engine Internals: LevelDB/SQLite, Partitioning, BFCache &amp; OPFS VFS</h2>
       <p>
         Under the JavaScript APIs, browsers are running battle-tested embedded databases—and enforcing strict privacy and lifecycle rules that explain many subtle production bugs:
       </p>
@@ -437,7 +437,7 @@ export function mount(container, cleanup) {
     logEl.innerHTML = 'Deleted all sandbox test keys from localStorage, sessionStorage, and IndexedDB. (Handbook reading progress was untouched!)';
   });
 
-  // --- Lab 16B: Decision Finder ---
+  // --- Lab 17B: Decision Finder ---
   const selected = new Set();
   const recBox = container.querySelector('#st-rec-box');
 

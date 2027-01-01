@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'websockets',
-  num: '20',
+  num: '21',
   title: 'WebSockets, SSE & WebTransport',
   subtitle: 'RFC 6455 frames, QUIC streams & head-of-line blocking',
   cardDesc: 'Learn real-time web networking from first principles: inspect live RFC 6455 WebSocket binary frames, compare SSE/WebRTC/WebTransport, and simulate TCP vs. QUIC packet loss.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 20</span>
+      <span>Chapter 21</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">14 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">20.0 Starting from Basics: From Polling to Full-Duplex</h2>
+      <h2 class="section-heading first">21.0 Starting from Basics: From Polling to Full-Duplex</h2>
       <p>
         Suppose you are building a chat app. With ordinary <code>fetch()</code>, the server has <strong>no way to call the browser first</strong> when a friend sends a message. Historically, developers tried workarounds:
       </p>
@@ -45,7 +45,7 @@ export function render() {
         <li><strong>WebSocket (2011, RFC 6455):</strong> Browser and server upgrade a single TCP connection into a permanent, two-way (<strong>full-duplex</strong>) stream where either side can push messages anytime with only <strong>2–6 bytes</strong> of framing overhead!</li>
       </ul>
 
-      <h2 class="section-heading">20.1 The HTTP 101 Upgrade Handshake &amp; Frame Header</h2>
+      <h2 class="section-heading">21.1 The HTTP 101 Upgrade Handshake &amp; Frame Header</h2>
       <p>
         Every WebSocket begins as a plain HTTP/1.1 request carrying <code>Upgrade: websocket</code> and a random base64 nonce (<code>Sec-WebSocket-Key</code>). The server concatenates that key with the fixed RFC GUID <code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code>, hashes it with SHA-1, base64-encodes the result into <code>Sec-WebSocket-Accept</code>, and responds <strong><code>HTTP/1.1 101 Switching Protocols</code></strong>. From that millisecond on, HTTP disappears and raw binary frames flow in both directions:
       </p>
@@ -61,7 +61,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 20A · Wire-Level Inspector</div>
+          <div class="lab-kicker">Lab 21A · Wire-Level Inspector</div>
           <div class="lab-title">Live RFC 6455 WebSocket Binary Frame Encoder</div>
         </div>
         <select class="lab-select" id="ws-opcode">
@@ -113,7 +113,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">20.2 Modern Real-Time Stack: SSE, WebRTC &amp; WebTransport</h2>
+      <h2 class="section-heading">21.2 Modern Real-Time Stack: SSE, WebRTC &amp; WebTransport</h2>
       <p>
         WebSockets are great—but in 2026 you have <strong>four distinct tools</strong> depending on whether you need server-push only, peer-to-peer UDP, or multiplexed HTTP/3 streams:
       </p>
@@ -161,7 +161,7 @@ export function render() {
         </table>
       </div>
 
-      <h2 class="section-heading">20.3 Live Simulation: TCP Head-of-Line Blocking vs. QUIC</h2>
+      <h2 class="section-heading">21.3 Live Simulation: TCP Head-of-Line Blocking vs. QUIC</h2>
       <p>
         Because WebSocket runs over a single ordered TCP byte stream, if packet <strong>#1</strong> on Stream A gets dropped by Wi-Fi interference, the OS <em>holds back</em> packets on Streams B and C even though they arrived safely! Click <strong>Drop 1 Packet</strong> below to watch WebSocket stall while <strong>WebTransport (QUIC)</strong> keeps delivering independent streams immediately.
       </p>
@@ -170,7 +170,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 20B · Transport Layer Comparison</div>
+          <div class="lab-kicker">Lab 21B · Transport Layer Comparison</div>
           <div class="lab-title">WebSocket (TCP) vs. WebTransport (HTTP/3 QUIC)</div>
         </div>
         <button class="btn btn-sm btn-warn" id="ws-drop-btn">Drop 1 Packet (Simulate Loss)</button>
@@ -227,7 +227,7 @@ await writer.write(new Uint8Array([1, 42, 99]));`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">20.4 Extended Lengths, Backpressure &amp; Horizontal Scaling</h2>
+      <h2 class="section-heading">21.4 Extended Lengths, Backpressure &amp; Horizontal Scaling</h2>
       <ul>
         <li><strong>RFC 6455 Payload Length Tiers:</strong> The 7-bit length field handles tiny messages directly (<code>0–125 bytes</code>). Value <strong><code>126</code></strong> signals that the next <strong>2 bytes</strong> hold a 16-bit length (up to 65&nbsp;KiB). Value <strong><code>127</code></strong> signals the next <strong>8 bytes</strong> hold a 64-bit length—allowing gigabyte binary frames inside the exact same protocol!</li>
         <li><strong>Backpressure (<code>ws.bufferedAmount</code>):</strong> Streaming 60 frames/sec to a user on a slow 3G train silently piles unsent megabytes into RAM until the tab or server crashes with OOM. Always check <code>if (ws.bufferedAmount &lt; MAX_BUF) ws.send(chunk)</code> (dropping or coalescing stale state frames when congested!).</li>
@@ -251,7 +251,7 @@ await writer.write(new Uint8Array([1, 42, 99]));`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">20.5 Wire-Level Realities: Slow Start, Nagle/Delayed-ACK, Fragmentation &amp; Close Codes</h2>
+      <h2 class="section-heading">21.5 Wire-Level Realities: Slow Start, Nagle/Delayed-ACK, Fragmentation &amp; Close Codes</h2>
       <p>
         Once a WebSocket or WebTransport stream is open, your app's perceived snappiness is governed by kernel TCP/QUIC timers and binary framing choices far below JavaScript:
       </p>
@@ -291,7 +291,7 @@ function decodePos(buf) {
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 20A: RFC 6455 Frame Encoder ---
+  // --- Lab 21A: RFC 6455 Frame Encoder ---
   const msgInput = container.querySelector('#ws-msg-input');
   const opcodeSel = container.querySelector('#ws-opcode');
   const bytesEl = container.querySelector('#ws-frame-bytes');
@@ -346,7 +346,7 @@ export function mount(container, cleanup) {
   });
   encodeFrame();
 
-  // --- Lab 20B: Head-of-Line Blocking Simulator ---
+  // --- Lab 21B: Head-of-Line Blocking Simulator ---
   const holCanvas = container.querySelector('#ws-hol-canvas');
   let alive = true;
   let rafId = 0;

@@ -2,7 +2,7 @@ import { codeWell, deepDive, fitCanvas, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'webcodecs',
-  num: '14',
+  num: '15',
   title: 'WebCodecs & Media Pipelines',
   subtitle: 'Chroma subsampling, I/P/B frames, GOPs & zero-copy GPU video',
   readTime: '15 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 14</span>
+      <span>Chapter 15</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">15 min read</span>
       <span class="meta-sep">·</span>
@@ -36,7 +36,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">14.0 First Principles: Why Video Compression Throws Away Color First</h2>
+      <h2 class="section-heading first">15.0 First Principles: Why Video Compression Throws Away Color First</h2>
       <p>
         Your retina packs roughly <strong>120 million rods</strong> (brightness / <em>luminance</em>) and only <strong>6 million cones</strong> (color / <em>chrominance</em>). Video codecs exploit that biology by converting RGB into <strong>YCbCr</strong>: <strong>Y</strong> carries sharp brightness detail, while <strong>Cb / Cr</strong> carry blue/red color differences.
       </p>
@@ -48,7 +48,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 14A · Live Subsampling Visualizer</span>
+          <span class="lab-kicker">Lab 15A · Live Subsampling Visualizer</span>
           <span class="lab-title">4:4:4 vs. 4:2:2 vs. 4:2:0 Chroma Subsampling</span>
         </div>
         <div class="seg-group" id="vc-chroma-mode">
@@ -75,7 +75,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 14B · GOP Dependency Scrubber</span>
+          <span class="lab-kicker">Lab 15B · GOP Dependency Scrubber</span>
           <span class="lab-title">I-Frames, P-Frames &amp; B-Frames (Seeking Cost)</span>
         </div>
         <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--ink-muted)">Click any frame below</span>
@@ -92,7 +92,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">14.1 Containers, Faststart &amp; Hardware Decode</h2>
+      <h2 class="section-heading">15.1 Containers, Faststart &amp; Hardware Decode</h2>
       <ul>
         <li><strong>Container ≠ Codec:</strong> <code>.mp4</code>, <code>.webm</code>, and <code>.mkv</code> are just zip-like boxes holding audio + video tracks, timestamps, and metadata. Inside sits the actual compressed bitstream (<strong>H.264, HEVC, VP9, AV1</strong>).</li>
         <li><strong>MP4 <code>moov</code> Atom ("Faststart"):</strong> The <code>moov</code> table indexes every frame offset and timestamp. If your encoder puts <code>moov</code> at the <em>end</em> of a 500&nbsp;MB file, progressive streaming stalls until the browser issues extra HTTP Range requests. Always pass <code>-movflags +faststart</code> in FFmpeg!</li>
@@ -136,7 +136,7 @@ decoder.configure({
 }
 
 export function mount(container, cleanup) {
-  // --- Lab 14A: Chroma Subsampling ---
+  // --- Lab 15A: Chroma Subsampling ---
   const canvas = container.querySelector('#vc-chroma-canvas');
   const W = 760, H = 240;
 
@@ -258,7 +258,7 @@ export function mount(container, cleanup) {
   });
   renderSubsample('444');
 
-  // --- Lab 14B: GOP Scrubber ---
+  // --- Lab 15B: GOP Scrubber ---
   const gop = [
     { idx: 0, type: 'I', deps: [] },
     { idx: 1, type: 'B', deps: [0, 3] },

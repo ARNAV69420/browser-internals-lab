@@ -2,7 +2,7 @@ import { codeWell, deepDive, escapeHtml, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'jsengine',
-  num: '05',
+  num: '06',
   title: 'JS Engine Internals (V8 & JIT)',
   subtitle: 'Hidden classes, inline caches, tiered JIT & Orinoco GC',
   readTime: '18 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 05</span>
+      <span>Chapter 06</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">18 min read</span>
       <span class="meta-sep">·</span>
@@ -37,7 +37,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">5.0 First Principles: Why Dynamic Languages Are Normally Slow</h2>
+      <h2 class="section-heading first">6.0 First Principles: Why Dynamic Languages Are Normally Slow</h2>
       <p>
         In C or Rust, <code>point.x</code> compiles to a single machine load: <code>mov eax, [rdi + 0]</code>—because the compiler knows at build time that <code>x</code> sits at byte offset 0. In JavaScript, any function can receive <code>{ x: 1, y: 2 }</code> on call one and <code>{ y: 2, x: 1, z: 3 }</code> on call two. A naive engine would have to do a string hash lookup on every property access—<strong>50–100× slower</strong>.
       </p>
@@ -45,7 +45,7 @@ export function render() {
         Modern JS engines escape that trap with two cooperating ideas invented in Self and Smalltalk: <strong>Hidden Classes</strong> (called <em>Maps</em> in V8, <em>Shapes</em> in SpiderMonkey, <em>Structures</em> in JSC) and <strong>Inline Caches (ICs)</strong>.
       </p>
 
-      <h2 class="section-heading">5.1 V8's Four-Tier Execution Pipeline</h2>
+      <h2 class="section-heading">6.1 V8's Four-Tier Execution Pipeline</h2>
       <p>
         Compiling every function with a heavy optimizing compiler up front would stall page load for hundreds of milliseconds. Instead, V8 starts fast and promotes only <em>hot</em> functions:
       </p>
@@ -99,7 +99,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 05A · Interactive Shape Engine</span>
+          <span class="lab-kicker">Lab 06A · Interactive Shape Engine</span>
           <span class="lab-title">Hidden Class Transition Tree &amp; Inline Cache State</span>
         </div>
         <div class="seg-group" id="js-ic-mode">
@@ -137,7 +137,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 05B · Live Browser Benchmark</span>
+          <span class="lab-kicker">Lab 06B · Live Browser Benchmark</span>
           <span class="lab-title">Monomorphic vs. Megamorphic Property Access</span>
         </div>
         <button class="btn btn-sm btn-primary" id="js-bench-run">Run 8M-Lookup Benchmark</button>
@@ -157,7 +157,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">5.2 Value Representation: Smi Tagging, NaN-Boxing &amp; Pointer Compression</h2>
+      <h2 class="section-heading">6.2 Value Representation: Smi Tagging, NaN-Boxing &amp; Pointer Compression</h2>
       <p>
         How does a single 64-bit register hold <em>either</em> an integer, a floating-point number, <code>null</code>, or a heap object pointer without allocating every integer on the heap?
       </p>
@@ -167,7 +167,7 @@ export function render() {
         <li><strong>SpiderMonkey &amp; JSC NaN-Boxing:</strong> IEEE 754 reserves <code>2⁵¹</code> bit patterns for quiet <code>NaN</code>. Engines hide 48-bit pointers, booleans, ints, and <code>undefined</code> inside those unused NaN payloads—every JS value fits in one exact 64-bit slot.</li>
       </ul>
 
-      <h2 class="section-heading">5.3 Orinoco GC: Generational Hypothesis &amp; Write Barriers</h2>
+      <h2 class="section-heading">6.3 Orinoco GC: Generational Hypothesis &amp; Write Barriers</h2>
       <p>
         Most objects die young (iterators, temp arrays, closures). V8 splits the heap into two worlds:
       </p>
@@ -338,7 +338,7 @@ export function mount(container, cleanup) {
   container.querySelector('#js-shape-reset').addEventListener('click', () => applyPreset('mono'));
   applyPreset('mono');
 
-  // --- Lab 05B: Live IC Micro-Benchmark ---
+  // --- Lab 06B: Live IC Micro-Benchmark ---
   const benchBtn = container.querySelector('#js-bench-run');
   function sumMono(arr, iters) {
     let s = 0;

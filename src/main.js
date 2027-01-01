@@ -18,6 +18,7 @@ const CHAPTER_LOADERS = {
   pipeline: () => import('./chapters/pipeline.js'),
   'frame-pipeline': () => import('./chapters/frame-pipeline.js'),
   domcss: () => import('./chapters/domcss.js'),
+  renderingng: () => import('./chapters/renderingng.js'),
   jsengine: () => import('./chapters/jsengine.js'),
   workers: () => import('./chapters/workers.js'),
   wasm: () => import('./chapters/wasm.js'),
@@ -39,7 +40,7 @@ const CHAPTER_LOADERS = {
 
 // Honest classification per chapter: which labs run REAL browser APIs vs visual simulations
 const LAB_REAL_IDS = new Set([
-  'jsengine',      // Lab 5B executes real 8M JS property-lookup benchmark
+  'jsengine',      // Lab 6B executes real 8M JS property-lookup benchmark
   'workers',       // real OS Web Worker pool + structured clone/transferable bench
   'wasm',          // real compiled 1,743-byte renderer.wasm binary
   'canvas',        // real Canvas 2D Context & ImageData pixel manipulation
@@ -54,23 +55,24 @@ const LAB_REAL_OVERRIDES = {
   'Lab 3A': 'sim', 'Lab 3B': 'real',
   'Lab 4A': 'sim', 'Lab 4B': 'real',
   'Lab 04A': 'sim', 'Lab 04B': 'sim', 'Lab 04C': 'real', 'Lab 04D': 'real',
-  'Lab 5A': 'sim', 'Lab 5B': 'real',
-  'Lab 6A': 'real', 'Lab 6B': 'real', 'Lab 6C': 'sim',
+  'Lab 05A': 'sim', 'Lab 05B': 'sim', 'Lab 05C': 'sim',
+  'Lab 6A': 'sim', 'Lab 6B': 'real',
   'Lab 7A': 'real', 'Lab 7B': 'real', 'Lab 7C': 'sim',
-  'Lab 8A': 'real', 'Lab 8B': 'real', 'Lab 8C': 'real',
-  'Lab 9A': 'real', 'Lab 9B': 'sim', 'Lab 9C': 'real',
-  'Lab 10A': 'sim', 'Lab 10B': 'sim',
+  'Lab 8A': 'real', 'Lab 8B': 'real', 'Lab 8C': 'sim',
+  'Lab 9A': 'real', 'Lab 9B': 'real', 'Lab 9C': 'real',
+  'Lab 10A': 'real', 'Lab 10B': 'sim', 'Lab 10C': 'real',
   'Lab 11A': 'sim', 'Lab 11B': 'sim',
-  'Lab 12A': 'real',
-  'Lab 13A': 'real', 'Lab 13B': 'sim',
+  'Lab 12A': 'sim', 'Lab 12B': 'sim',
+  'Lab 13A': 'real',
   'Lab 14A': 'real', 'Lab 14B': 'sim',
   'Lab 15A': 'real', 'Lab 15B': 'sim',
   'Lab 16A': 'real', 'Lab 16B': 'sim',
-  'Lab 17A': 'sim', 'Lab 17B': 'sim', 'Lab 17C': 'sim',
-  'Lab 18A': 'sim',
-  'Lab 19A': 'sim', 'Lab 19B': 'sim',
-  'Lab 20A': 'real', 'Lab 20B': 'sim',
-  'Lab 21A': 'sim', 'Lab 21B': 'sim',
+  'Lab 17A': 'real', 'Lab 17B': 'sim',
+  'Lab 18A': 'sim', 'Lab 18B': 'sim', 'Lab 18C': 'sim',
+  'Lab 19A': 'sim',
+  'Lab 20A': 'sim', 'Lab 20B': 'sim',
+  'Lab 21A': 'real', 'Lab 21B': 'sim',
+  'Lab 22A': 'sim', 'Lab 22B': 'sim',
 };
 
 const METAS = CHAPTER_METAS;

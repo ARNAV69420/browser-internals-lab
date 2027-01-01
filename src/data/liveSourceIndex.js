@@ -5,6 +5,7 @@ export const LIVE_SOURCE_INDEX = {
   "pipeline": { file: "src/chapters/pipeline.js", lines: 131, load: () => import('./liveSources/pipeline.js') },
   "frame-pipeline": { file: "src/chapters/frame-pipeline.js", lines: 568, load: () => import('./liveSources/frame-pipeline.js') },
   "domcss": { file: "src/chapters/domcss.js", lines: 540, load: () => import('./liveSources/domcss.js') },
+  "renderingng": { file: "src/chapters/renderingng.js", lines: 335, load: () => import('./liveSources/renderingng.js') },
   "jsengine": { file: "src/chapters/jsengine.js", lines: 200, load: () => import('./liveSources/jsengine.js') },
   "workers": { file: "src/chapters/workers.js", lines: 291, load: () => import('./liveSources/workers.js') },
   "wasm": { file: "src/chapters/wasm.js", lines: 474, load: () => import('./liveSources/wasm.js') },

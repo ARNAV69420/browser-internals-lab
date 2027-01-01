@@ -305,7 +305,7 @@ export function mount(container, cleanup) {
         {
           name: 'Web Workers (Optional)',
           role: 'Extra JS threads spawned by your app',
-          detail: 'Created when your code calls <code>new Worker(...)</code>. Each gets its own isolated V8 heap, Event Loop, and OS CPU core—with <strong>zero DOM access</strong>. Ideal for heavy parsing, physics, image/video encoding, WASM/Rust crunching, or OPFS SQLite! (Deep dive in Ch 06.)',
+          detail: 'Created when your code calls <code>new Worker(...)</code>. Each gets its own isolated V8 heap, Event Loop, and OS CPU core—with <strong>zero DOM access</strong>. Ideal for heavy parsing, physics, image/video encoding, WASM/Rust crunching, or OPFS SQLite! (Deep dive in Ch 07.)',
           analogy: 'Hiring a second chef in a separate room who only talks to you by passing notes (<code>postMessage</code>) or writing to a shared whiteboard (<code>SharedArrayBuffer</code>).',
           blocks: 'Only blocks itself—your Main Thread stays 60–120&nbsp;Hz even if a Worker burns 100% CPU for 5 seconds!',
           talksTo: 'Main Thread or other Workers via <code>MessagePort</code> / <code>SharedArrayBuffer</code>.',
@@ -313,7 +313,7 @@ export function mount(container, cleanup) {
         {
           name: 'AudioWorklet Thread',
           role: 'Real-time OS-priority sound synthesis',
-          detail: 'Dedicated high-priority thread woken up by your sound card clock every <strong>128 samples (~2.67&nbsp;ms @ 48&nbsp;kHz)</strong>. Runs custom DSP JavaScript/WASM with strict no-allocation rules so audio never crackles or pops. (Deep dive in Ch 13.)',
+          detail: 'Dedicated high-priority thread woken up by your sound card clock every <strong>128 samples (~2.67&nbsp;ms @ 48&nbsp;kHz)</strong>. Runs custom DSP JavaScript/WASM with strict no-allocation rules so audio never crackles or pops. (Deep dive in Ch 14.)',
           analogy: 'A drummer locked to a quartz metronome—if they miss even one beat, your ears immediately hear a glitch.',
           blocks: 'Garbage collection, locks, or heavy math inside <code>process()</code> causes instant audible buffer underruns (pops/clicks).',
           talksTo: 'Main Thread (parameter messages / <code>AudioParam</code>), Audio Service utility process.',
@@ -350,7 +350,7 @@ export function mount(container, cleanup) {
         {
           name: 'Video Decode / Encode',
           role: 'Hardware H.264 / VP9 / AV1 acceleration',
-          detail: 'Feeds compressed video bytes straight into dedicated silicon chips on your GPU (Apple VideoToolbox, NVIDIA NVDEC, Intel QuickSync, VAAPI). Outputs zero-copy GPU <code>VideoFrame</code> textures directly for WebCodecs &amp; <code>&lt;video&gt;</code> so 4K60 barely touches your CPU! (Ch 14.)',
+          detail: 'Feeds compressed video bytes straight into dedicated silicon chips on your GPU (Apple VideoToolbox, NVIDIA NVDEC, Intel QuickSync, VAAPI). Outputs zero-copy GPU <code>VideoFrame</code> textures directly for WebCodecs &amp; <code>&lt;video&gt;</code> so 4K60 barely touches your CPU! (Ch 15.)',
           analogy: 'A specialized hardware VCR bolted onto your GPU so the main CPU doesn’t have to do millions of math ops per video frame.',
           blocks: 'Forgetting to call <code>frame.close()</code> in WebCodecs pins hardware surfaces and stalls the decoder pool!',
           talksTo: 'Renderer/WebCodecs, Viz Display Compositor (zero-copy texture sharing).',

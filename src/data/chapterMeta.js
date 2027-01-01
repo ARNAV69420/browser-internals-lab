@@ -44,8 +44,17 @@ export const CHAPTER_METAS = [
     "labsCount": "4 Interactive Labs"
   },
   {
-    "id": "jsengine",
+    "id": "renderingng",
     "num": "05",
+    "title": "RenderingNG Architecture",
+    "subtitle": "12 stages, Viz, Local Frame Trees, helper threads & input routing",
+    "readTime": "22 min",
+    "cardDesc": "Chromium’s complete RenderingNG architecture: all 12 dual-thread pipeline stages, Site-Isolated Render/Browser/Viz processes, Display Compositor vs GPU main thread, Local Frame Tree Fragments, Sync Tokens, and 4 real multi-tab traces.",
+    "labsCount": "3 Interactive Labs"
+  },
+  {
+    "id": "jsengine",
+    "num": "06",
     "title": "JS Engine Internals (V8 & JIT)",
     "subtitle": "Hidden classes, inline caches, tiered JIT & Orinoco GC",
     "readTime": "18 min",
@@ -54,7 +63,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "workers",
-    "num": "06",
+    "num": "07",
     "title": "Web Workers & Concurrency",
     "subtitle": "Threads, Transferables, SharedArrayBuffer & Atomics",
     "cardDesc": "Freeze the main thread vs. spawning a real multi-worker pool, benchmark Clone vs. Transferable latency, and watch race conditions happen live.",
@@ -63,7 +72,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "wasm",
-    "num": "07",
+    "num": "08",
     "title": "WebAssembly & Linear Memory",
     "subtitle": "Stack machines, WAT syntax, Rust & zero-copy memory",
     "cardDesc": "Dissect a real 1,743-byte .wasm binary, learn WAT syntax with an interactive stack stepper, compile Rust to WASM, and benchmark Mandelbrot rendering.",
@@ -72,7 +81,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "canvas",
-    "num": "08",
+    "num": "09",
     "title": "Canvas 2D & Pixel Pipelines",
     "subtitle": "Affine matrices, winding rules & convolution kernels",
     "cardDesc": "Explore 2D homogeneous transformation order, Porter-Duff blending, DPR-crisp rasterization, and real-time ImageData convolution filters.",
@@ -81,7 +90,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "webgl",
-    "num": "09",
+    "num": "10",
     "title": "WebGL, GPU Pipelines & GLSL",
     "subtitle": "Shaders, barycentrics, 3D matrices & raymarching",
     "cardDesc": "Edit live GLSL fragment shaders including a zero-triangle 3D raymarched SDF scene, drag triangle vertices to see barycentric interpolation, and inspect a live 4×4 MVP matrix.",
@@ -90,7 +99,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "webgpu",
-    "num": "10",
+    "num": "11",
     "title": "WebGPU & Compute Shaders",
     "subtitle": "WGSL, workgroups, GPGPU & browser AI",
     "cardDesc": "Move beyond WebGL with explicit command buffers, WGSL compute shaders, interactive workgroup dispatch visualization, and a live flow-field particle simulation.",
@@ -99,7 +108,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "gpui",
-    "num": "11",
+    "num": "12",
     "title": "GPU-Accelerated UI & GPUI",
     "subtitle": "Zed’s GPUI, SDF quads, glyph atlases & 120 fps batching",
     "cardDesc": "Learn how modern Rust UI engines like Zed’s GPUI bypass DOM layout overhead with a hybrid 3-phase frame, instanced SDF rounded-rect shaders, and GPU glyph atlases.",
@@ -108,7 +117,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "procedural",
-    "num": "12",
+    "num": "13",
     "title": "Procedural Noise & Spatial Math",
     "subtitle": "fBM, domain warping & Marching Squares contours",
     "cardDesc": "Generate organic terrain maps using quintic Perlin/value noise, fractal Brownian motion, domain warping, and live Marching Squares topographic isolines.",
@@ -117,7 +126,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "audio",
-    "num": "13",
+    "num": "14",
     "title": "Web Audio API & Real-Time DSP",
     "subtitle": "Oscillators, FFT spectra, filters & Nyquist aliasing",
     "cardDesc": "Synthesize sound live with a real Biquad filter graph, inspect time-domain waveforms alongside their FFT spectrum, and watch Nyquist aliasing fold frequencies backward.",
@@ -126,7 +135,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "webcodecs",
-    "num": "14",
+    "num": "15",
     "title": "WebCodecs & Media Pipelines",
     "subtitle": "Chroma subsampling, I/P/B frames, GOPs & zero-copy GPU video",
     "readTime": "15 min",
@@ -135,7 +144,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "ai",
-    "num": "15",
+    "num": "16",
     "title": "In-Browser AI: WebGPU & WebNN",
     "subtitle": "Quantization, matmul tiling, KV-cache math & NPU runtimes",
     "readTime": "16 min",
@@ -144,7 +153,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "storage",
-    "num": "16",
+    "num": "17",
     "title": "Browser Storage & OPFS",
     "subtitle": "Cookies, Web Storage, Cache API, IndexedDB & OPFS",
     "cardDesc": "Master every storage engine inside the browser—from Cookies and localStorage traps to transactional IndexedDB, Cache API, and near-native OPFS for SQLite-Wasm.",
@@ -153,7 +162,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "security",
-    "num": "17",
+    "num": "18",
     "title": "Security, Isolation & COOP/COEP",
     "subtitle": "Same-Origin Policy, Site Isolation, CORS, CSP & Spectre",
     "readTime": "17 min",
@@ -162,7 +171,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "crdt",
-    "num": "18",
+    "num": "19",
     "title": "Local-First Sync & CRDTs",
     "subtitle": "Offline editing, OPFS, PN-Counters & eventual consistency",
     "cardDesc": "Explore how Figma, Linear, and Zed sync offline edits conflict-free using CRDTs, merging two disconnected peers live against naive last-write-wins.",
@@ -171,7 +180,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "networking",
-    "num": "19",
+    "num": "20",
     "title": "Networking: DNS, TLS & HTTP/3",
     "subtitle": "TCP vs. QUIC, HPACK/QPACK, caching & Service Workers",
     "readTime": "16 min",
@@ -180,7 +189,7 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "websockets",
-    "num": "20",
+    "num": "21",
     "title": "WebSockets, SSE & WebTransport",
     "subtitle": "RFC 6455 frames, QUIC streams & head-of-line blocking",
     "cardDesc": "Learn real-time web networking from first principles: inspect live RFC 6455 WebSocket binary frames, compare SSE/WebRTC/WebTransport, and simulate TCP vs. QUIC packet loss.",
@@ -189,11 +198,11 @@ export const CHAPTER_METAS = [
   },
   {
     "id": "architecture",
-    "num": "21",
+    "num": "22",
     "title": "Capstone: Putting It All Together",
     "subtitle": "Collaborative canvas architecture & Browser Numbers cheat sheet",
     "readTime": "14 min",
-    "cardDesc": "Synthesize all 20 previous chapters by tracing a Figma-style collaborative canvas end-to-end—plus a compact, printable \"Browser Numbers Every Engineer Should Know\" reference sheet.",
+    "cardDesc": "Synthesize all 21 previous chapters by tracing a Figma-style collaborative canvas end-to-end—plus a compact, printable \"Browser Numbers Every Engineer Should Know\" reference sheet.",
     "labsCount": "System Tracer + Cheat Sheet"
   }
 ];

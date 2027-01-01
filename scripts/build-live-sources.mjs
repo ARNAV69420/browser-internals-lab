@@ -13,6 +13,7 @@ const CHAPTER_ORDER = [
   'pipeline',
   'frame-pipeline',
   'domcss',
+  'renderingng',
   'jsengine',
   'workers',
   'wasm',

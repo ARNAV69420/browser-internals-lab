@@ -2,7 +2,7 @@ import { codeWell, deepDive, quizHtml, fitCanvas } from '../components/ui.js';
 
 export const meta = {
   id: 'audio',
-  num: '13',
+  num: '14',
   title: 'Web Audio API & Real-Time DSP',
   subtitle: 'Oscillators, FFT spectra, filters & Nyquist aliasing',
   cardDesc: 'Synthesize sound live with a real Biquad filter graph, inspect time-domain waveforms alongside their FFT spectrum, and watch Nyquist aliasing fold frequencies backward.',
@@ -13,7 +13,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 13</span>
+      <span>Chapter 14</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">11 min read</span>
     </div>
@@ -33,7 +33,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">13.0 Starting from Basics: How Computers Turn Numbers into Sound</h2>
+      <h2 class="section-heading first">14.0 Starting from Basics: How Computers Turn Numbers into Sound</h2>
       <p>
         In the physical world, sound is just rapid air-pressure vibrations hitting your eardrum. A speaker cone mimics those vibrations by pushing forward and pulling back according to a single number between <code>−1.0</code> (fully back) and <code>+1.0</code> (fully forward).
       </p>
@@ -44,7 +44,7 @@ export function render() {
         <strong>Time Domain vs. Frequency Domain:</strong> Looking at the raw numbers over time draws a wavy line (an <em>oscilloscope</em>). The <strong>Fast Fourier Transform (FFT)</strong> answers a different question: <em>"Which pure sine waves were added together to build that shape?"</em>—splitting one messy waveform into neat vertical bars sorted by pitch (Hz).
       </p>
 
-      <h2 class="section-heading">13.1 Live Synthesizer, Filter &amp; Dual Scope</h2>
+      <h2 class="section-heading">14.1 Live Synthesizer, Filter &amp; Dual Scope</h2>
       <p>
         A pure sine wave contains a single fundamental frequency spike in the FFT spectrum. By contrast, a <strong>sawtooth wave</strong> packs every integer harmonic (<code>f, 2f, 3f, 4f…</code>) with amplitude falling off as <code>1/k</code>, while a <strong>square wave</strong> contains only odd harmonics (<code>f, 3f, 5f…</code>). Press <strong>Start Live Audio</strong> to hear the real Web Audio graph while dragging the filter cutoff and resonance Q. (Before starting, the dual scopes display an exact mathematical preview.)
       </p>
@@ -53,7 +53,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 13A · Web Audio Graph</div>
+          <div class="lab-kicker">Lab 14A · Web Audio Graph</div>
           <div class="lab-title">Real-Time Synth, Biquad Filter &amp; FFT Analyzer</div>
         </div>
         <button class="btn btn-sm btn-primary" id="aud-toggle-btn">Start Live Audio</button>
@@ -115,7 +115,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">13.2 Nyquist Sampling &amp; Frequency Aliasing</h2>
+      <h2 class="section-heading">14.2 Nyquist Sampling &amp; Frequency Aliasing</h2>
       <p>
         To reconstruct a continuous wave without ambiguity, the <strong>Nyquist-Shannon Theorem</strong> demands a sampling rate strictly greater than twice the highest signal frequency:
       </p>
@@ -131,7 +131,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <div class="lab-kicker">Lab 13B · Sampling Theory</div>
+          <div class="lab-kicker">Lab 14B · Sampling Theory</div>
           <div class="lab-title">Nyquist Limit &amp; Aliasing Visualizer</div>
         </div>
       </div>
@@ -186,7 +186,7 @@ osc.start();`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">13.3 Worked Audio Math &amp; Click-Free Envelopes</h2>
+      <h2 class="section-heading">14.3 Worked Audio Math &amp; Click-Free Envelopes</h2>
       <p>
         Two tiny formulas show up in almost every browser synthesizer:
       </p>
@@ -219,7 +219,7 @@ registerProcessor('soft-clip', SoftClipProcessor);`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">13.4 Windowing, Biquad Filter Math &amp; Clock-Accurate Scheduling</h2>
+      <h2 class="section-heading">14.4 Windowing, Biquad Filter Math &amp; Clock-Accurate Scheduling</h2>
       <div class="formula-block">
         <span>y[n] = b₀·x[n] + b₁·x[n−1] + b₂·x[n−2] − a₁·y[n−1] − a₂·y[n−2]</span>
         <span class="formula-note">Direct Form I Biquad — just 5 multiplies &amp; 4 adds per sample!</span>
@@ -245,7 +245,7 @@ registerProcessor('soft-clip', SoftClipProcessor);`,
     )}
 
     <div class="prose">
-      <h2 class="section-heading">13.5 Sample-Accurate DSP: PolyBLEP, Convolution Reverb &amp; Loudness (LUFS)</h2>
+      <h2 class="section-heading">14.5 Sample-Accurate DSP: PolyBLEP, Convolution Reverb &amp; Loudness (LUFS)</h2>
       <p>
         Building a browser synthesizer or DAW means fighting discrete-time artifacts that don't exist in analog circuits. Four fundamentals separate toy Web Audio demos from studio-grade engines:
       </p>
@@ -451,7 +451,7 @@ export function mount(container, cleanup) {
   }
   rafId = requestAnimationFrame(drawScopes);
 
-  // --- Lab 13B: Nyquist Aliasing Visualizer ---
+  // --- Lab 14B: Nyquist Aliasing Visualizer ---
   const nyqCanvas = container.querySelector('#nyq-canvas');
   function drawNyquist() {
     const fSig = Number(container.querySelector('#nyq-sig').value);

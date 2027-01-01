@@ -2,7 +2,7 @@ import { codeWell, deepDive, fitCanvas, quizHtml } from '../components/ui.js';
 
 export const meta = {
   id: 'networking',
-  num: '19',
+  num: '20',
   title: 'Networking: DNS, TLS & HTTP/3',
   subtitle: 'TCP vs. QUIC, HPACK/QPACK, caching & Service Workers',
   readTime: '16 min',
@@ -14,7 +14,7 @@ export const meta = {
 export function render() {
   return `
     <div class="chapter-kicker">
-      <span>Chapter 19</span>
+      <span>Chapter 20</span>
       <span class="meta-sep">·</span>
       <span class="meta-time">16 min read</span>
       <span class="meta-sep">·</span>
@@ -35,7 +35,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading first">19.0 First Principles: Latency Beats Bandwidth on Small Assets</h2>
+      <h2 class="section-heading first">20.0 First Principles: Latency Beats Bandwidth on Small Assets</h2>
       <p>
         Most developers assume a 1&nbsp;Gbps fiber line loads pages 10× faster than 100&nbsp;Mbps. In reality, small JS/CSS files finish inside one packet—their speed is dominated by <strong>RTT (Round-Trip Time)</strong>, the speed-of-light travel time from your device to the server and back (~20&nbsp;ms regional, ~150&nbsp;ms intercontinental).
       </p>
@@ -47,7 +47,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 19A · Interactive Waterfall Simulator</span>
+          <span class="lab-kicker">Lab 20A · Interactive Waterfall Simulator</span>
           <span class="lab-title">HTTP/1.1 vs. HTTP/2 vs. HTTP/3 (6 Assets)</span>
         </div>
         <div class="seg-group" id="net-proto">
@@ -83,7 +83,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">19.1 Caching Strategy &amp; Service Worker Interception</h2>
+      <h2 class="section-heading">20.1 Caching Strategy &amp; Service Worker Interception</h2>
       <table class="data-table">
         <thead>
           <tr><th>Header Pattern</th><th>Browser Behavior</th><th>Best For</th></tr>
@@ -122,7 +122,7 @@ export function render() {
     <div class="lab">
       <div class="lab-header">
         <div class="lab-title-group">
-          <span class="lab-kicker">Lab 19B · Clickable Handshake Diagram</span>
+          <span class="lab-kicker">Lab 20B · Clickable Handshake Diagram</span>
           <span class="lab-title">DNS + TLS 1.3 1-RTT Handshake Sequence</span>
         </div>
         <div class="seg-group" id="net-tls-pick">
@@ -141,7 +141,7 @@ export function render() {
     </div>
 
     <div class="prose">
-      <h2 class="section-heading">19.2 Congestion Control (CUBIC vs. BBR), Anycast CDNs &amp; DoH</h2>
+      <h2 class="section-heading">20.2 Congestion Control (CUBIC vs. BBR), Anycast CDNs &amp; DoH</h2>
       <ul>
         <li><strong>Why Packet Loss Kills Throughput (CUBIC vs. BBR):</strong> Classic TCP (<strong>CUBIC</strong>) assumes every dropped packet means the router is full—so it slams the brakes and halves its congestion window (<code>cwnd</code>), even on noisy cafe Wi-Fi! Google's <strong>BBR</strong> instead models true bottleneck bandwidth and minimum RTT, keeping high throughput over flaky cellular links without inflating bufferbloat latency.</li>
         <li><strong>Anycast CDNs (Beating Speed of Light):</strong> Fiber optics move light at ~200,000&nbsp;km/s (so NYC ↔ Tokyo always costs ≥130&nbsp;ms RTT physically!). CDNs announce the <em>same IP address</em> from 300+ edge cities via BGP Anycast so your TLS handshake terminates 15&nbsp;ms away in your city while cache misses pull from origin over warm backbone pools.</li>
@@ -274,7 +274,7 @@ export function mount(container, cleanup) {
   container.querySelector('#net-loss').addEventListener('change', draw);
   draw();
 
-  // --- Lab 19B: DNS + TLS 1.3 Sequence SVG ---
+  // --- Lab 20B: DNS + TLS 1.3 Sequence SVG ---
   const tlsSvg = container.querySelector('#net-tls-svg');
   const tlsNote = container.querySelector('#net-tls-note');
   const TLS_STEPS = [

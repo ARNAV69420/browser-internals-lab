@@ -23,7 +23,7 @@ const { LIVE_SOURCE_INDEX } = await import(pathToFileURL(path.resolve('src/data/
 const { SEARCH_INDEX } = await import(pathToFileURL(path.resolve('src/data/searchIndex.js')).href);
 const { GLOSSARY } = await import(pathToFileURL(path.resolve('src/data/glossary.js')).href);
 
-check(CHAPTER_METAS.length === 22, `Expected 22 pages (home + 21 chapters), got ${CHAPTER_METAS.length}`);
+check(CHAPTER_METAS.length === 23, `Expected 23 pages (home + 22 chapters), got ${CHAPTER_METAS.length}`);
 const validIds = new Set(CHAPTER_METAS.map((m) => m.id));
 
 // 1. Sequential numbering + HTML balance across all 22 pages
